@@ -24,7 +24,10 @@ const text = (value: unknown, fallback = "") => (typeof value === "string" && va
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "S"
 
 /** Only screens that work with live data are linked (results/performance pages come later). */
-const LIVE_NAV: PortalNavItem[] = [{ id: "dashboard", label: "Dashboard", emoji: "🏠", path: "/student/dashboard" }]
+const LIVE_NAV: PortalNavItem[] = [
+  { id: "dashboard", label: "Dashboard", emoji: "🏠", path: "/student/dashboard" },
+  { id: "report-cards", label: "Report Cards", emoji: "📄", path: "/student/report-cards" },
+]
 
 const BUNDLE_ACTION: Record<string, { label: string; status: string }> = {
   "not-started": { label: "START EXAM 🚀", status: "Ready" },
@@ -152,6 +155,15 @@ export function StudentDashboardLive({ data }: { data: Row }) {
           </div>
 
           <div className="space-y-5">
+            {/* Term report cards (API migration 017): a plain link, so the dashboard makes no extra request. */}
+            <Link href="/student/report-cards" className={`${cardClass} flex items-center gap-3 hover:shadow-md transition-shadow`} style={cardStyle}>
+              <span className="text-2xl">📄</span>
+              <div className="flex-1 min-w-0">
+                <div className="font-playful font-bold text-[#1C0A04]">Term Report Cards</div>
+                <div className="text-xs text-[#B8967A]">See and print your report card once the school releases it</div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#B8967A]" />
+            </Link>
             {completed.length ? (
               <div className={cardClass} style={cardStyle}>
                 <h3 className="font-playful font-bold text-[#1C0A04] mb-3">✅ Completed Exams</h3>
