@@ -124,6 +124,8 @@ export function resolveAction(action: string, input: { params?: Record<string, u
     "results-context": () => ({ role: STAFF, method: "GET", path: "/api/results/context" }),
     "results-broadsheet": () => ({ role: STAFF, method: "GET", path: withQuery("/api/results/broadsheet", p, ["term_id", "class_level_id"]) }),
     "results-comments-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/comments", body }),
+    "results-records-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/records", body }),
+    "admin-term-results-settings": () => ({ role: "admin", method: "PUT", path: "/api/admin/term-results/settings", body }),
     "admin-grade-scale": () => ({ role: "admin", method: "GET", path: "/api/admin/academic/grade-scale" }),
     "admin-grade-scale-save": () => ({ role: "admin", method: "PUT", path: "/api/admin/academic/grade-scale", body }),
     "admin-class-teachers": () => ({ role: "admin", method: "GET", path: "/api/admin/class-teachers" }),

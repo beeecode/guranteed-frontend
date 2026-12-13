@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * The student's term report cards (API migration 017): the terms the school has released,
+ * The student's term report cards (API migrations 017 and 018): the terms the school has released,
  * and the report card of the chosen term (?term=ID) with printing. Only the student's own
  * results and class-level statistics come from the server.
  */
@@ -13,7 +13,7 @@ import { SimplePortalHeader } from "@/components/layout/SimplePortalHeader"
 import { bffClient } from "@/lib/api/bffClient"
 import { errorInfo, type ErrorInfo } from "@/features/scores/ui"
 import { POPUP_BLOCKED_MESSAGE, printReportCards } from "./printReportCards"
-import { formatScore, ordinal, reportCardFromStudentReport, termLabel } from "./reportCard"
+import { averagePercent, daysAbsent, formatScore, formatTermDate, ordinal, reportCardFromStudentReport, termLabel } from "./reportCard"
 import type { StudentReport, StudentReportListItem } from "./types"
 
 const STUDENT_NOT_READY = "Report cards are not available yet. Please check again later."
@@ -134,11 +134,22 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
     if (!printReportCards([reportCardFromStudentReport(report)], `${student.full_name} ${termLabel(report.term)} report card`)) setPrintError(POPUP_BLOCKED_MESSAGE)
   }
   const tiles = [
+    ["Total score", `${formatScore(student.total)}${student.subject_count ? ` / ${student.subject_count * report.max_total}` : ""}`],
+    ["Average", averagePercent(student.average, report.max_total)],
+    ["Overall grade", `${student.grade ?? "—"}${student.remark ? ` · ${student.remark}` : ""}`],
     ["Position", `${ordinal(student.position)}${report.class_size ? ` of ${report.class_size}` : ""}`],
-    ["Average", `${formatScore(student.average)} / ${report.max_total}`],
-    ["Grade", `${student.grade ?? "—"}${student.remark ? ` · ${student.remark}` : ""}`],
-    ["Class average", formatScore(report.class_average)],
+    ["Class average", averagePercent(report.class_average, report.max_total)],
   ]
+  const settings = report.settings ?? { school_days: null, next_term_begins: null }
+  const traits = report.rating_traits ?? []
+  const scale = report.rating_scale ?? []
+  const ratings = student.ratings ?? {}
+  const label = (value: number | undefined) => (value ? `${value}${scale.find((level) => level.value === value) ? ` · ${scale.find((level) => level.value === value)!.label}` : ""}` : "—")
+  const absent = daysAbsent(settings.school_days, student.days_present ?? null)
+  const nextTerm = formatTermDate(settings.next_term_begins)
+  const ratingGroups = ([["behaviour", "Behaviour & attitude"], ["skills", "Practical skills"]] as const)
+    .map(([group, title]) => ({ group, title, traits: traits.filter((trait) => trait.group === group) }))
+    .filter((entry) => entry.traits.length > 0)
 
   return (
     <div className="space-y-5">
@@ -150,7 +161,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <h2 className="font-heading text-lg font-bold text-gray-900">{termLabel(report.term)}</h2>
         <p className="text-sm text-gray-500">{student.full_name}{student.student_id ? ` · ${student.student_id}` : ""} · {report.class_level.name}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {tiles.map(([label, value]) => (
             <div key={label} className="rounded-2xl bg-[#F9F5F1] px-4 py-3">
               <dt className="text-xs text-gray-500">{label}</dt>
@@ -167,8 +178,8 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
               {columns.map((column) => <th key={column.id} className="px-3 py-3 text-right">{column.code}<div className="font-normal normal-case text-gray-400">/{column.max_score}</div></th>)}
               <th className="px-3 py-3 text-right">Total<div className="font-normal normal-case text-gray-400">/{report.max_total}</div></th>
               <th className="px-3 py-3 text-center">Grade</th>
+              <th className="px-3 py-3 text-center">Remark</th>
               <th className="px-3 py-3 text-center">Position</th>
-              <th className="px-3 py-3 text-right">Class avg</th>
             </tr>
           </thead>
           <tbody>
@@ -176,12 +187,12 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
               const result = student.subjects[subject.id]!
               return (
                 <tr key={subject.id} className="border-b border-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-900">{subject.name}<div className="text-xs font-normal text-gray-400">{result.remark ?? ""}</div></td>
+                  <td className="px-4 py-3 font-medium text-gray-900">{subject.name}</td>
                   {columns.map((column) => <td key={column.id} className="px-3 py-3 text-right tabular-nums">{formatScore(result.scores[column.id])}</td>)}
                   <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatScore(result.total)}{result.complete ? "" : "*"}</td>
                   <td className="px-3 py-3 text-center font-semibold text-[#8B0000]">{result.grade ?? "—"}</td>
+                  <td className="px-3 py-3 text-center text-gray-600">{result.remark ?? "—"}</td>
                   <td className="px-3 py-3 text-center">{ordinal(result.position)}</td>
-                  <td className="px-3 py-3 text-right tabular-nums text-gray-500">{formatScore(subject.average)}</td>
                 </tr>
               )
             })}
@@ -189,6 +200,36 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
         </table>
         {subjects.some((subject) => !student.subjects[subject.id]!.complete) ? <p className="px-4 py-3 text-xs text-gray-500">* Not every score was recorded for this subject; the total is of the scores recorded.</p> : null}
       </section>
+      <section className="rounded-3xl bg-white p-5 shadow-sm">
+        <h3 className="text-sm font-semibold text-gray-900">Attendance</h3>
+        <dl className="mt-3 grid grid-cols-3 gap-3">
+          {([["School days", settings.school_days], ["Days present", student.days_present ?? null], ["Days absent", absent]] as const).map(([title, value]) => (
+            <div key={title} className="rounded-2xl bg-[#F9F5F1] px-4 py-3">
+              <dt className="text-xs text-gray-500">{title}</dt>
+              <dd className="mt-0.5 font-heading text-base font-bold text-gray-900">{value ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      {ratingGroups.length ? (
+        <section className="grid gap-4 md:grid-cols-2">
+          {ratingGroups.map((entry) => (
+            <div key={entry.group} className="overflow-hidden rounded-3xl bg-white shadow-sm">
+              <h3 className="bg-[#8B0000] px-5 py-2.5 text-sm font-semibold text-white">{entry.title}</h3>
+              <table className="w-full text-sm">
+                <tbody>
+                  {entry.traits.map((trait) => (
+                    <tr key={trait.key} className="border-b border-gray-50 last:border-b-0">
+                      <td className="px-5 py-2.5 text-gray-700">{trait.label}</td>
+                      <td className="px-5 py-2.5 text-right font-medium text-gray-900">{label(ratings[trait.key])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </section>
+      ) : null}
       <section className="grid gap-4 md:grid-cols-2">
         {([["Class teacher's comment", student.class_teacher_comment, report.class_teacher?.full_name], ["Principal's comment", student.principal_comment, null]] as const).map(([label, text, by]) => (
           <div key={label} className="rounded-3xl bg-white p-5 shadow-sm">
@@ -196,6 +237,9 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
             <p className="mt-2 text-sm leading-6 text-gray-700">{text || <span className="text-gray-400">No comment.</span>}</p>
           </div>
         ))}
+      </section>
+      <section className="rounded-3xl bg-white p-5 text-sm text-gray-700 shadow-sm">
+        <strong className="text-gray-900">Next term begins:</strong> {nextTerm ?? <span className="text-gray-400">to be announced</span>}
       </section>
       <p className="text-center text-xs text-gray-400"><Link href="/student/results" className="hover:text-[#8B0000]">See CBT exam results</Link></p>
     </div>

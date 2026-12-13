@@ -1,30 +1,34 @@
 "use client"
 
-/** One class and term: summary, broadsheet / comments tabs, printing and (admin) release. */
+/** One class and term: summary, term details, broadsheet / comments / attendance tabs, printing and (admin) release. */
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { ClipboardPen, Eye, EyeOff, LoaderCircle, Lock, MessageSquareText, Printer, Table2 } from "lucide-react"
+import { ClipboardCheck, ClipboardPen, Eye, EyeOff, LoaderCircle, Lock, MessageSquareText, Printer, Table2 } from "lucide-react"
 import { bffClient } from "@/lib/api/bffClient"
 import { EmptyPanel, ErrorPanel, Notice, SheetSkeleton, errorInfo, type ErrorInfo } from "@/features/scores/ui"
 import { BroadsheetTable } from "./BroadsheetTable"
 import { CommentsEditor } from "./CommentsEditor"
 import { POPUP_BLOCKED_MESSAGE, printReportCards } from "./printReportCards"
+import { RecordsEditor } from "./RecordsEditor"
 import { ReleaseDialog } from "./ReleaseDialog"
+import { TermDetailsPanel } from "./TermDetailsPanel"
 import { formatScore, releaseCheck, reportCardFromBroadsheet, studentsWithResults, termLabel } from "./reportCard"
 import { RESULTS_NOT_READY, RESULTS_NOT_READY_TITLE } from "./messages"
-import type { Broadsheet, ReleaseState, ReportStudent } from "./types"
+import type { Broadsheet, ReleaseState, ReportSettings, ReportStudent } from "./types"
 
 const dateTime = (value: string | null) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "")
 
 export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: { portal: "teacher" | "admin"; termId: number; classLevelId: number; onDirtyChange: (dirty: boolean) => void }) {
   const [sheet, setSheet] = useState<Broadsheet | null>(null)
   const [error, setError] = useState<ErrorInfo | null>(null)
-  const [tab, setTab] = useState<"broadsheet" | "comments">("broadsheet")
+  const [tab, setTab] = useState<"broadsheet" | "comments" | "records">("broadsheet")
   const [notice, setNotice] = useState<{ tone: "error" | "success" | "info"; text: string } | null>(null)
   const [releaseOpen, setReleaseOpen] = useState(false)
   const [releasing, setReleasing] = useState(false)
-  const [dirty, setDirty] = useState(false)
+  const [commentsDirty, setCommentsDirty] = useState(false)
+  const [recordsDirty, setRecordsDirty] = useState(false)
+  const dirty = commentsDirty || recordsDirty
 
   const load = useCallback(async () => {
     setError(null)
@@ -38,8 +42,9 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
     return () => window.clearTimeout(timer)
   }, [load])
 
-  const changeDirty = useCallback((value: boolean) => { setDirty(value); onDirtyChange(value) }, [onDirtyChange])
+  useEffect(() => { onDirtyChange(dirty) }, [dirty, onDirtyChange])
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
+  const saveSettings = useCallback((settings: ReportSettings) => setSheet((current) => (current ? { ...current, settings } : current)), [])
 
   if (error && !sheet) return <ErrorPanel error={error} onRetry={() => { setError(null); void load() }} notReadyTitle={RESULTS_NOT_READY_TITLE} />
   if (!sheet) return <SheetSkeleton />
@@ -49,7 +54,7 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
   const scoresHref = `/${portal}/scores?class_level_id=${classLevelId}${sheet.term.is_current ? "" : `&term_id=${termId}`}`
 
   const print = (students: ReportStudent[], title: string) => {
-    if (dirty && !window.confirm("You have unsaved comments. Report cards print with the saved comments only. Print anyway?")) return
+    if (dirty && !window.confirm("You have unsaved changes. Report cards print with what is saved only. Print anyway?")) return
     if (!printReportCards(students.map((student) => reportCardFromBroadsheet(sheet, student)), title)) setNotice({ tone: "error", text: POPUP_BLOCKED_MESSAGE })
   }
   const printTitle = `${sheet.class_level.name} ${termLabel(sheet.term)} report cards`
@@ -94,7 +99,7 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
                 {releasing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <EyeOff className="h-4 w-4" />} Withdraw release
               </button>
             ) : (
-              <button type="button" onClick={() => { if (!dirty || window.confirm("You have unsaved comments. Release without them?")) setReleaseOpen(true) }} disabled={releasing || withResults.length === 0} className="inline-flex items-center gap-2 rounded-xl bg-[#B22234] px-4 py-2 text-sm font-medium text-white shadow-md hover:bg-[#8B0000] disabled:opacity-60">
+              <button type="button" onClick={() => { if (!dirty || window.confirm("You have unsaved comments, attendance or ratings. Release without them?")) setReleaseOpen(true) }} disabled={releasing || withResults.length === 0} className="inline-flex items-center gap-2 rounded-xl bg-[#B22234] px-4 py-2 text-sm font-medium text-white shadow-md hover:bg-[#8B0000] disabled:opacity-60">
                 <Eye className="h-4 w-4" /> Release to students
               </button>
             )) : null}
@@ -115,7 +120,9 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
         </dl>
       </section>
 
-      {released ? <Notice tone="info"><Lock className="mr-1 inline h-3.5 w-3.5" /> These results are released, so scores and comments are locked.{portal === "admin" ? " Withdraw the release to make changes." : " Ask the administrator to withdraw the release if something must change."}</Notice> : null}
+      {sheet.extras_ready ? <TermDetailsPanel portal={portal} term={sheet.term} settings={sheet.settings} onSaved={saveSettings} /> : null}
+
+      {released ? <Notice tone="info"><Lock className="mr-1 inline h-3.5 w-3.5" /> These results are released, so scores, comments, attendance and ratings are locked.{portal === "admin" ? " Withdraw the release to make changes." : " Ask the administrator to withdraw the release if something must change."}</Notice> : null}
       {notice ? <Notice tone={notice.tone} onDismiss={() => setNotice(null)}>{notice.text}</Notice> : null}
 
       {withResults.length === 0 ? (
@@ -127,14 +134,14 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
         />
       ) : (
         <>
-          <div role="tablist" className="inline-flex rounded-2xl bg-white p-1 shadow-sm">
-            {([["broadsheet", "Broadsheet", Table2], ["comments", "Comments", MessageSquareText]] as const).map(([value, label, Icon]) => (
+          <div role="tablist" className="inline-flex flex-wrap rounded-2xl bg-white p-1 shadow-sm">
+            {([["broadsheet", "Broadsheet", Table2], ["comments", "Comments", MessageSquareText], ["records", "Attendance & ratings", ClipboardCheck]] as const).map(([value, label, Icon]) => (
               <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${tab === value ? "bg-[#B22234] text-white" : "text-gray-600 hover:bg-gray-50"}`}>
-                <Icon className="h-4 w-4" /> {label}{value === "comments" && dirty ? <span className="h-2 w-2 rounded-full bg-amber-400" aria-label="unsaved changes" /> : null}
+                <Icon className="h-4 w-4" /> {label}{(value === "comments" && commentsDirty) || (value === "records" && recordsDirty) ? <span className="h-2 w-2 rounded-full bg-amber-400" aria-label="unsaved changes" /> : null}
               </button>
             ))}
           </div>
-          {/* Both stay mounted so unsaved comments survive switching tabs. */}
+          {/* All stay mounted so unsaved entries survive switching tabs. */}
           <div hidden={tab !== "broadsheet"}><BroadsheetTable sheet={sheet} onPrint={(student) => print([student], `${student.full_name} ${termLabel(sheet.term)} report card`)} /></div>
           <div hidden={tab !== "comments"}>
             <CommentsEditor
@@ -142,7 +149,16 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
               sheet={sheet}
               onSaved={(next) => { setSheet(next) }}
               onReleasedConflict={() => { void load() }}
-              onDirtyChange={changeDirty}
+              onDirtyChange={setCommentsDirty}
+            />
+          </div>
+          <div hidden={tab !== "records"}>
+            <RecordsEditor
+              portal={portal}
+              sheet={sheet}
+              onSaved={(next) => { setSheet(next) }}
+              onReleasedConflict={() => { void load() }}
+              onDirtyChange={setRecordsDirty}
             />
           </div>
         </>

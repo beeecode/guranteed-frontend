@@ -536,13 +536,13 @@ test("term report cards: pages per portal, staff broadsheet actions, admin-only 
   assert.deepEqual(protectPath("/admin/term-results", "integration", session("teacher")), { action: "redirect", destination: "/teacher/dashboard" })
   assert.deepEqual(protectPath("/student/report-cards", "integration", null), { action: "redirect", destination: "/student/login" })
 
-  for (const action of ["results-context", "results-broadsheet", "results-comments-save"]) {
+  for (const action of ["results-context", "results-broadsheet", "results-comments-save", "results-records-save"]) {
     const role = resolveAction(action, { payload: {} }).role
     assert.equal(roleAllowed("teacher", role), true, action)
     assert.equal(roleAllowed("admin", role), true, action)
     assert.equal(roleAllowed("student", role), false, action)
   }
-  for (const action of ["admin-grade-scale", "admin-grade-scale-save", "admin-class-teachers", "admin-class-teacher-set", "admin-term-results-release"]) {
+  for (const action of ["admin-grade-scale", "admin-grade-scale-save", "admin-class-teachers", "admin-class-teacher-set", "admin-term-results-release", "admin-term-results-settings"]) {
     assert.equal(roleAllowed("teacher", resolveAction(action, { payload: {} }).role), false, action)
     assert.equal(roleAllowed("admin", resolveAction(action, { payload: {} }).role), true, action)
   }
@@ -550,6 +550,8 @@ test("term report cards: pages per portal, staff broadsheet actions, admin-only 
   assert.equal(resolveAction("results-broadsheet", { params: { class_level_id: 3, term_id: 4, student_id: "x" } }).path, "/api/results/broadsheet?term_id=4&class_level_id=3")
   assert.equal(resolveAction("student-term-report", { params: { termId: 4 } }).path, "/api/student/term-results/4")
   assert.equal(resolveAction("admin-term-results-release", { payload: { released: true } }).method, "PUT")
+  assert.deepEqual([resolveAction("results-records-save", { payload: {} }).method, resolveAction("results-records-save", { payload: {} }).path], ["PUT", "/api/results/records"])
+  assert.deepEqual([resolveAction("admin-term-results-settings", { payload: {} }).method, resolveAction("admin-term-results-settings", { payload: {} }).path], ["PUT", "/api/admin/term-results/settings"])
   assert.throws(() => resolveAction("student-term-report", { params: { termId: "../exams" } }), /invalid/)
 })
 

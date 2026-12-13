@@ -78,7 +78,7 @@ export function AboutPage() {
         title="About"
         highlight="GFMS."
         waveWidth={180}
-        description="Two decades of nurturing futures, building character and delivering academic excellence in Lagos State."
+        description="Two decades of nurturing futures, building character and delivering academic excellence in Ekiti State."
       />
 
       {/* Mission / Vision */}

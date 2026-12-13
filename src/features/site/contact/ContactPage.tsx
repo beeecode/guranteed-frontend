@@ -27,8 +27,8 @@ export function ContactPage() {
                   icon: MapPin,
                   title: "Address",
                   lines: [
-                    "14 Learning Lane,",
-                    "Education District, Lagos State",
+                    "Ado-Ekiti,",
+                    "Ekiti State",
                   ],
                 },
                 {
@@ -95,7 +95,7 @@ export function ContactPage() {
                     Interactive Map
                   </p>
                   <p className="text-xs mt-1" style={{ color: "#B8967A" }}>
-                    14 Learning Lane, Lagos
+                    Ado-Ekiti, Ekiti State
                   </p>
                 </div>
               </div>

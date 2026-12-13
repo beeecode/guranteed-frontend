@@ -44,10 +44,18 @@ export interface ReportStudent {
   position: number | null
   class_teacher_comment: string | null
   principal_comment: string | null
+  /** Migration 018: null until entered. */
+  days_present: number | null
+  /** Migration 018: trait key to rating 1-5 (only rated traits). */
+  ratings: Record<string, number>
 }
 
 export interface SubjectStat { id: number; name: string; count: number; average: number | null; highest: number | null; lowest: number | null }
 export interface ReleaseState { released: boolean; released_at: string | null }
+/** Migration 018: per-term report card details. */
+export interface ReportSettings { school_days: number | null; next_term_begins: string | null }
+export interface RatingTrait { key: string; label: string; group: "behaviour" | "skills" }
+export interface RatingLevel { value: number; label: string }
 export interface PersonRef { id: string; full_name: string }
 
 export interface Broadsheet {
@@ -62,6 +70,11 @@ export interface Broadsheet {
   class_average: number | null
   release: ReleaseState
   class_teacher: PersonRef | null
+  /** false until migration 018 is applied (attendance and ratings cannot be entered). */
+  extras_ready: boolean
+  settings: ReportSettings
+  rating_traits: RatingTrait[]
+  rating_scale: RatingLevel[]
 }
 
 export interface StudentReportListItem {
@@ -84,6 +97,9 @@ export interface StudentReport {
   class_average: number | null
   class_teacher: PersonRef | null
   released_at: string | null
+  settings: ReportSettings
+  rating_traits: RatingTrait[]
+  rating_scale: RatingLevel[]
   student: ReportStudent
 }
 
