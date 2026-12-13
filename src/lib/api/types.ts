@@ -10,7 +10,7 @@ export interface TrustedProfile {
   id: string
   full_name: string
   email: string | null
-  role: "admin" | "student"
+  role: "admin" | "student" | "teacher"
   is_active: boolean
   student_id?: string | null
 }

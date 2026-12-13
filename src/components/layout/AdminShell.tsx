@@ -22,6 +22,9 @@ import {
   School,
   Inbox,
   Layers,
+  UserCog,
+  CalendarDays,
+  ClipboardPen,
 } from "lucide-react"
 // Preview (mock) mode no longer has sample people; show a neutral placeholder.
 const previewProfile = { name: "Preview", role: "Sample data removed", initials: "P" }
@@ -49,6 +52,9 @@ const navItems = [
     path: "/admin/exams",
   },
   { id: "bundles", label: "Exam Bundles", icon: Layers, path: "/admin/bundles" },
+  { id: "scores", label: "Score Entry", icon: ClipboardPen, path: "/admin/scores" },
+  { id: "teachers", label: "Teachers", icon: UserCog, path: "/admin/teachers" },
+  { id: "academic", label: "Academic Settings", icon: CalendarDays, path: "/admin/academic" },
   { id: "results", label: "Results", icon: FileText, path: "/admin/results" },
   { id: "reports", label: "Reports", icon: BarChart2, path: "/admin/results" },
   {

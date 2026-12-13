@@ -1,6 +1,6 @@
 import { ApiError } from "../../lib/api/core.ts"
 import type { BackendGateway } from "./backend.ts"
-import { createSession, type BffSession, type SessionProfile } from "./session.ts"
+import { createSession, isPortalRole, type BffSession, type PortalRole, type SessionProfile } from "./session.ts"
 
 interface AuthSessionPayload { access_token: string; refresh_token: string; expires_at?: number; expires_in?: number }
 interface AuthPayload { session: AuthSessionPayload; user?: SessionProfile }
@@ -11,7 +11,7 @@ export function createAuthService(gateway: BackendGateway, now = () => Date.now(
   const profile = async (token: string) => {
     const payload = await gateway.request<ProfilePayload>("/api/me", { token })
     const trusted = payload.user
-    if (!trusted?.id || !["student", "admin"].includes(trusted.role) || trusted.is_active !== true) {
+    if (!trusted?.id || !isPortalRole(trusted.role) || trusted.is_active !== true) {
       throw new ApiError("This account is not authorized to use the portal.", { status: 403, code: "PROFILE_NOT_AUTHORIZED" })
     }
     return trusted
@@ -21,7 +21,7 @@ export function createAuthService(gateway: BackendGateway, now = () => Date.now(
       const trusted = await profile(session.accessToken)
       return { ...session, profile: trusted }
     },
-    async login(identifier: string, password: string, expectedRole: "student" | "admin") {
+    async login(identifier: string, password: string, expectedRole: PortalRole) {
       const payload = await gateway.request<AuthPayload>("/api/auth/login", { method: "POST", body: { identifier, password } })
       const trusted = await profile(payload.session.access_token)
       if (trusted.role !== expectedRole) {

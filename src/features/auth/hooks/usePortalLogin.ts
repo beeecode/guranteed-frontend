@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 interface Options {
-  portal: "student" | "admin" | "parent"
+  portal: "student" | "admin" | "teacher" | "parent"
   identifier: string
   password: string
   onSuccess: () => void

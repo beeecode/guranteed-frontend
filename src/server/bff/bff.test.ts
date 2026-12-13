@@ -6,7 +6,7 @@ import { resolveAction } from "./actions.ts"
 import { createAuthService } from "./authService.ts"
 import { createBackendGateway, type BackendGateway } from "./backend.ts"
 import { readBffConfig } from "./config.ts"
-import { errorResponse, visitorAddress } from "./http.ts"
+import { errorResponse, roleAllowed, visitorAddress } from "./http.ts"
 import { returnPath } from "../../features/auth/returnPath.ts"
 import { forwardWithSession } from "./forwardWithSession.ts"
 import { assertCsrf, assertSameOrigin } from "./csrf.ts"
@@ -29,10 +29,10 @@ import {
 import { InMemorySessionStore } from "./sessionStore.ts"
 
 const secret = "stage9-test-secret-that-is-at-least-32-characters"
-const profile = (role: "student" | "admin" = "student"): SessionProfile => ({
+const profile = (role: "student" | "admin" | "teacher" = "student"): SessionProfile => ({
   id: `${role}-id`, role, is_active: true, full_name: "Test User",
 })
-const session = (role: "student" | "admin" = "student") => createSession({
+const session = (role: "student" | "admin" | "teacher" = "student") => createSession({
   accessToken: "access-one", refreshToken: "refresh-one", expiresAt: Date.now() + 60_000, profile: profile(role),
 })
 
@@ -504,4 +504,45 @@ test("unexpected server faults never show their internal message to visitors", a
   // Deliberate client errors keep their message.
   const invalid = await errorResponse(Object.assign(new Error("Identifier, password and portal are required."), { status: 400, code: "VALIDATION_ERROR" })).json() as { message?: string }
   assert.equal(invalid.message, "Identifier, password and portal are required.")
+})
+
+test("teacher portal: own login and pages, staff-only score actions, other portals redirect", () => {
+  assert.equal(protectPath("/teacher/login", "integration", null).action, "allow")
+  assert.deepEqual(protectPath("/teacher/dashboard", "integration", null), { action: "redirect", destination: "/teacher/login" })
+  assert.equal(protectPath("/teacher/dashboard", "integration", session("teacher")).action, "allow")
+  assert.equal(protectPath("/teacher/scores", "integration", session("teacher")).action, "allow")
+  assert.deepEqual(protectPath("/teacher/settings", "integration", session("teacher")), { action: "redirect", destination: "/teacher/dashboard" })
+  assert.deepEqual(protectPath("/admin/scores", "integration", session("teacher")), { action: "redirect", destination: "/teacher/dashboard" })
+  assert.deepEqual(protectPath("/student/dashboard", "integration", session("teacher")), { action: "redirect", destination: "/teacher/dashboard" })
+  assert.deepEqual(protectPath("/teacher/scores", "integration", session("student")), { action: "redirect", destination: "/student/dashboard" })
+  for (const path of ["/admin/teachers", "/admin/academic", "/admin/scores"]) assert.equal(protectPath(path, "integration", session("admin")).action, "allow", path)
+
+  const staff = resolveAction("scores-sheet-save", { payload: { entries: [] } })
+  assert.deepEqual([...(staff.role as readonly string[])].sort(), ["admin", "teacher"])
+  assert.equal(roleAllowed("teacher", staff.role), true)
+  assert.equal(roleAllowed("admin", staff.role), true)
+  assert.equal(roleAllowed("student", staff.role), false)
+  assert.equal(roleAllowed("teacher", resolveAction("admin-teachers-list").role), false)
+  assert.equal(roleAllowed("teacher", resolveAction("admin-students-list").role), false)
+  assert.equal(resolveAction("scores-sheet", { params: { class_level_id: 3, subject_id: 1, term_id: "", other: "x" } }).path, "/api/scores/sheet?class_level_id=3&subject_id=1")
+  assert.equal(resolveAction("admin-teacher-assignments", { params: { teacherId: "6f1c2d3e-0000-4000-8000-00000000a001" }, payload: { assignments: [] } }).path, "/api/admin/teachers/6f1c2d3e-0000-4000-8000-00000000a001/assignments")
+  assert.throws(() => resolveAction("admin-teacher-update", { params: { teacherId: "../students" } }), /invalid/)
+})
+
+test("teacher sign-in keeps the teacher role in the session and cookie", async () => {
+  const gateway: BackendGateway = {
+    async request<T>(path: string) {
+      if (path === "/api/auth/login") return { session: { access_token: "a", refresh_token: "r", expires_in: 60 } } as T
+      if (path === "/api/me") return { user: profile("teacher") } as T
+      return { success: true } as T
+    },
+  }
+  const auth = createAuthService(gateway)
+  const signedIn = await auth.login("teacher@school.example", "password", "teacher")
+  assert.equal(signedIn.profile.role, "teacher")
+  await assert.rejects(auth.login("teacher@school.example", "password", "admin"), (error: unknown) => error instanceof ApiError && error.code === "ROLE_MISMATCH")
+  const manager = new SessionManager(new InMemorySessionStore(), secret)
+  const cookie = await manager.create(signedIn)
+  assert.equal(readSessionCookieProfile(cookie, secret)?.role, "teacher")
+  assert.equal(readSessionCookieProfile(cookie.replace(".teacher.", ".admin."), secret), null)
 })

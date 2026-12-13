@@ -22,7 +22,7 @@ export function SessionEndedNotice() {
     return () => window.removeEventListener(SESSION_ENDED_EVENT, onEnded)
   }, [])
 
-  const portal = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/student") ? "student" : null
+  const portal = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/student") ? "student" : pathname.startsWith("/teacher") ? "teacher" : null
   if (!ended || !portal || pathname.endsWith("/login")) return null
   const inExam = /^\/student\/(exam|bundle)\//.test(pathname)
 

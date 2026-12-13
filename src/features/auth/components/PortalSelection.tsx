@@ -204,6 +204,10 @@ export function PortalSelection() {
           )}
         </div>
 
+        <p className="mt-8 text-center text-sm" style={{ color: "#7A5C3A" }}>
+          Teacher? <Link href="/teacher/login" className="font-semibold underline underline-offset-4 hover:text-[#5C1010]">Sign in to enter scores →</Link>
+        </p>
+
         {/* Trust badges */}
         <div className="flex flex-wrap justify-center gap-8 mt-12">
           {[

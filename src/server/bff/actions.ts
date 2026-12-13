@@ -1,5 +1,9 @@
-export type BffRole = "student" | "admin"
-export interface ResolvedAction { role: BffRole; method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string; body?: unknown }
+import type { PortalRole } from "./session.ts"
+
+export type BffRole = PortalRole
+/** Score entry is open to teachers (for their assigned classes, enforced by the API) and admins. */
+export const STAFF: readonly PortalRole[] = ["teacher", "admin"]
+export interface ResolvedAction { role: BffRole | readonly BffRole[]; method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string; body?: unknown }
 
 const id = (value: unknown, name: string) => {
   const text = String(value ?? "")
@@ -99,6 +103,23 @@ export function resolveAction(action: string, input: { params?: Record<string, u
     "admin-admission-document-url": () => ({ role: "admin", method: "GET", path: `/api/admin/enquiries/admissions/${id(p.enquiryId, "enquiryId")}/documents/${id(p.documentId, "documentId")}` }),
     "admin-admission-accept": () => ({ role: "admin", method: "POST", path: `/api/admin/enquiries/admissions/${id(p.enquiryId, "enquiryId")}/accept`, body }),
     "admin-admission-status": () => ({ role: "admin", method: "PATCH", path: `/api/admin/enquiries/admissions/${id(p.enquiryId, "enquiryId")}/status`, body }),
+    // Teacher score entry (API migration 016)
+    "admin-academic-terms": () => ({ role: "admin", method: "GET", path: "/api/admin/academic/terms" }),
+    "admin-academic-session-create": () => ({ role: "admin", method: "POST", path: "/api/admin/academic/sessions", body }),
+    "admin-academic-term-current": () => ({ role: "admin", method: "PATCH", path: `/api/admin/academic/terms/${id(p.termId, "termId")}/current` }),
+    "admin-assessment-components": () => ({ role: "admin", method: "GET", path: "/api/admin/academic/components" }),
+    "admin-assessment-components-save": () => ({ role: "admin", method: "PUT", path: "/api/admin/academic/components", body }),
+    "admin-teachers-list": () => ({ role: "admin", method: "GET", path: "/api/admin/teachers" }),
+    "admin-teacher-create": () => ({ role: "admin", method: "POST", path: "/api/admin/teachers", body }),
+    "admin-teacher-update": () => ({ role: "admin", method: "PATCH", path: `/api/admin/teachers/${id(p.teacherId, "teacherId")}`, body }),
+    "admin-teacher-reset-password": () => ({ role: "admin", method: "POST", path: `/api/admin/teachers/${id(p.teacherId, "teacherId")}/reset-password` }),
+    "admin-teacher-assignments": () => ({ role: "admin", method: "PUT", path: `/api/admin/teachers/${id(p.teacherId, "teacherId")}/assignments`, body }),
+    "scores-context": () => ({ role: STAFF, method: "GET", path: "/api/scores/context" }),
+    "scores-sheet": () => ({ role: STAFF, method: "GET", path: withQuery("/api/scores/sheet", p, ["term_id", "class_level_id", "subject_id"]) }),
+    "scores-sheet-save": () => ({ role: STAFF, method: "PUT", path: "/api/scores/sheet", body }),
+    "scores-cbt-exams": () => ({ role: STAFF, method: "GET", path: withQuery("/api/scores/cbt-exams", p, ["class_level_id", "subject_id"]) }),
+    "scores-cbt-preview": () => ({ role: STAFF, method: "POST", path: "/api/scores/cbt-preview", body }),
+    "staff-change-password": () => ({ role: STAFF, method: "POST", path: "/api/auth/change-password", body }),
     "admin-admission-enquiries": () => ({ role: "admin", method: "GET", path: withQuery("/api/admin/enquiries/admissions", p, ["page", "limit", "search", "status", "from", "to"]) }),
   }
   const resolver = actions[action]

@@ -13,8 +13,8 @@ export function proxy(request: NextRequest) {
   const decision = protectPath(request.nextUrl.pathname, config.mode, session)
   if (decision.action === "redirect") return NextResponse.redirect(new URL(decision.destination, request.url))
   const response = NextResponse.next()
-  if (request.nextUrl.pathname.startsWith("/student/") || request.nextUrl.pathname.startsWith("/admin/")) response.headers.set("cache-control", "private, no-store")
+  if (["/student/", "/admin/", "/teacher/"].some((prefix) => request.nextUrl.pathname.startsWith(prefix))) response.headers.set("cache-control", "private, no-store")
   return response
 }
 
-export const config = { matcher: ["/student/:path*", "/admin/:path*", "/parent/:path*"] }
+export const config = { matcher: ["/student/:path*", "/admin/:path*", "/teacher/:path*", "/parent/:path*"] }

@@ -7,9 +7,13 @@ const REFRESH_LEASE_MS = 15_000
 const WAIT_INTERVAL_MS = 10
 const WAIT_TIMEOUT_MS = 20_000
 
+export type PortalRole = "student" | "admin" | "teacher"
+export const PORTAL_ROLES: readonly PortalRole[] = ["student", "admin", "teacher"]
+export const isPortalRole = (value: unknown): value is PortalRole => typeof value === "string" && (PORTAL_ROLES as readonly string[]).includes(value)
+
 export interface SessionProfile {
   id: string
-  role: "student" | "admin"
+  role: PortalRole
   is_active: boolean
   full_name?: string
   email?: string | null
@@ -62,7 +66,7 @@ export function openSession(value: string, secret: string, now = Date.now()): Bf
     decipher.setAuthTag(fromB64(tagValue))
     const plaintext = Buffer.concat([decipher.update(fromB64(encryptedValue)), decipher.final()]).toString("utf8")
     const session = JSON.parse(plaintext) as BffSession
-    if (session.version !== 2 || !session.id || !session.csrfToken || !session.accessToken || !session.refreshToken || !session.profile?.id || !["student", "admin"].includes(session.profile.role) || session.profile.is_active !== true || session.absoluteExpiresAt <= now) return null
+    if (session.version !== 2 || !session.id || !session.csrfToken || !session.accessToken || !session.refreshToken || !session.profile?.id || !isPortalRole(session.profile.role) || session.profile.is_active !== true || session.absoluteExpiresAt <= now) return null
     return session
   } catch { return null }
 }
@@ -77,7 +81,7 @@ const verifier = (id: string, role: SessionProfile["role"], secret: string) => c
 export const createSessionCookieValue = (id: string, role: SessionProfile["role"], secret: string) => `${id}.${role}.${verifier(id, role, secret)}`
 export function readSessionCookieProfile(value: string, secret: string) {
   const [id, role, signature, extra] = value.split(".")
-  if (!id || !signature || extra || !/^[0-9a-f-]{36}$/i.test(id) || (role !== "student" && role !== "admin")) return null
+  if (!id || !signature || extra || !/^[0-9a-f-]{36}$/i.test(id) || !isPortalRole(role)) return null
   return safeEqual(signature, verifier(id, role, secret)) ? { id, role } : null
 }
 export const readSessionCookieId = (value: string, secret: string) => readSessionCookieProfile(value, secret)?.id ?? null
