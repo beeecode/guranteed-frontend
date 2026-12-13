@@ -13,10 +13,10 @@ export function protectPath(path: string, mode: BffMode, session: BffSession | n
   if (!role || isLogin) return { action: "allow" }
   if (mode === "disabled" || !session) return { action: "redirect", destination: `/${role}/login` }
   if (session.profile.role !== role) return { action: "redirect", destination: `/${session.profile.role}/dashboard` }
-  const integratedPage = ["/student/dashboard", "/student/results", "/student/performance"].includes(path)
+  const integratedPage = ["/student/dashboard", "/student/results", "/student/performance", "/student/report-cards"].includes(path)
     || path === "/admin/dashboard"
-    || ["/admin/students", "/admin/classes", "/admin/admissions", "/admin/questions", "/admin/exams", "/admin/results", "/admin/bundles", "/admin/bundles/create", "/admin/teachers", "/admin/academic", "/admin/scores"].includes(path)
-    || ["/teacher/dashboard", "/teacher/scores"].includes(path)
+    || ["/admin/students", "/admin/classes", "/admin/admissions", "/admin/questions", "/admin/exams", "/admin/results", "/admin/bundles", "/admin/bundles/create", "/admin/teachers", "/admin/academic", "/admin/scores", "/admin/term-results"].includes(path)
+    || ["/teacher/dashboard", "/teacher/scores", "/teacher/results"].includes(path)
     || /^\/admin\/bundles\/[0-9]+\/monitor$/.test(path)
     || /^\/student\/exam\/[A-Za-z0-9-]+(?:\/instructions|\/submitted)?$/.test(path)
     || /^\/student\/bundle\/[A-Za-z0-9-]+\/(?:overview|exam|results)$/.test(path)

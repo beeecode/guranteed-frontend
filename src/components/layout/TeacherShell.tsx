@@ -1,17 +1,18 @@
 "use client"
 
-/** Sidebar + top bar frame for the teacher portal (score entry). */
+/** Sidebar + top bar frame for the teacher portal (score entry and class results). */
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ClipboardPen, GraduationCap, KeyRound, LayoutDashboard, LogOut, Menu } from "lucide-react"
+import { ClipboardPen, FileSpreadsheet, GraduationCap, KeyRound, LayoutDashboard, LogOut, Menu } from "lucide-react"
 import { bffClient } from "@/lib/api/bffClient"
 import { ChangePasswordModal } from "@/features/teacher/ChangePasswordModal"
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/teacher/dashboard" },
   { label: "Enter Scores", icon: ClipboardPen, path: "/teacher/scores" },
+  { label: "Class Results", icon: FileSpreadsheet, path: "/teacher/results" },
 ]
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T"
 

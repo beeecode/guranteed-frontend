@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <AdminModeBoundary
       preview={<AdminShell title="Academic Settings"><PreviewDataRemoved feature="Academic settings" /></AdminShell>}
-      integrated={<AdminShell title="Academic Settings" subtitle="Sessions, terms and score columns"><AcademicSettings /></AdminShell>}
+      integrated={<AdminShell title="Academic Settings" subtitle="Sessions, terms, score columns, grade scale and class teachers"><AcademicSettings /></AdminShell>}
     />
   )
 }

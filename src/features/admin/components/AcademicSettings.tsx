@@ -3,7 +3,8 @@
 /**
  * Academic settings (API migration 016): academic sessions with their three terms, the
  * current term teachers enter scores into, and the score columns (CA1 20 + CA2 20 +
- * Exam 60 by default) whose maximums must add up to 100.
+ * Exam 60 by default) whose maximums must add up to 100. Migration 017 adds the grade scale
+ * and class teachers (term report cards).
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -12,6 +13,7 @@ import { bffClient } from "@/lib/api/bffClient"
 import type { ContextSession, ContextTerm } from "@/features/scores/ScoreEntryWorkspace"
 import type { ScoreComponent } from "@/features/scores/sheetModel"
 import { EmptyPanel, ErrorPanel, LoadingPanel, Notice, errorInfo, type ErrorInfo } from "@/features/scores/ui"
+import { ClassTeachersPanel, GradeScalePanel } from "@/features/termResults/ResultSettingsPanels"
 
 interface TermsPayload { sessions: ContextSession[]; current_term: (ContextTerm & { session_name: string | null }) | null }
 interface DraftColumn { key: string; id?: number; code: string; name: string; max: string; is_exam: boolean }
@@ -32,6 +34,8 @@ export function AcademicSettings() {
     <div className="space-y-8">
       <SessionsPanel />
       <ColumnsPanel />
+      <GradeScalePanel />
+      <ClassTeachersPanel />
     </div>
   )
 }

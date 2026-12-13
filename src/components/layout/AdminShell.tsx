@@ -25,6 +25,7 @@ import {
   UserCog,
   CalendarDays,
   ClipboardPen,
+  FileSpreadsheet,
 } from "lucide-react"
 // Preview (mock) mode no longer has sample people; show a neutral placeholder.
 const previewProfile = { name: "Preview", role: "Sample data removed", initials: "P" }
@@ -53,6 +54,7 @@ const navItems = [
   },
   { id: "bundles", label: "Exam Bundles", icon: Layers, path: "/admin/bundles" },
   { id: "scores", label: "Score Entry", icon: ClipboardPen, path: "/admin/scores" },
+  { id: "term-results", label: "Term Results", icon: FileSpreadsheet, path: "/admin/term-results" },
   { id: "teachers", label: "Teachers", icon: UserCog, path: "/admin/teachers" },
   { id: "academic", label: "Academic Settings", icon: CalendarDays, path: "/admin/academic" },
   { id: "results", label: "Results", icon: FileText, path: "/admin/results" },

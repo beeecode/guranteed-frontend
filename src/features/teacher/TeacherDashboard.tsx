@@ -40,9 +40,14 @@ export function TeacherDashboard() {
             {columns ? <div className="mt-0.5 text-xs text-white/60">Score columns: {columns}</div> : null}
           </div>
         </div>
-        {term && context.assignments.length ? (
-          <Link href="/teacher/scores" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#1F3A2E] hover:bg-gray-100">Enter scores <ArrowRight className="h-4 w-4" /></Link>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {term ? (
+            <Link href="/teacher/results" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Class results</Link>
+          ) : null}
+          {term && context.assignments.length ? (
+            <Link href="/teacher/scores" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#1F3A2E] hover:bg-gray-100">Enter scores <ArrowRight className="h-4 w-4" /></Link>
+          ) : null}
+        </div>
       </section>
 
       {!term ? (

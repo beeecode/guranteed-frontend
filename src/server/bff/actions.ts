@@ -120,6 +120,17 @@ export function resolveAction(action: string, input: { params?: Record<string, u
     "scores-cbt-exams": () => ({ role: STAFF, method: "GET", path: withQuery("/api/scores/cbt-exams", p, ["class_level_id", "subject_id"]) }),
     "scores-cbt-preview": () => ({ role: STAFF, method: "POST", path: "/api/scores/cbt-preview", body }),
     "staff-change-password": () => ({ role: STAFF, method: "POST", path: "/api/auth/change-password", body }),
+    // Term report cards (API migration 017)
+    "results-context": () => ({ role: STAFF, method: "GET", path: "/api/results/context" }),
+    "results-broadsheet": () => ({ role: STAFF, method: "GET", path: withQuery("/api/results/broadsheet", p, ["term_id", "class_level_id"]) }),
+    "results-comments-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/comments", body }),
+    "admin-grade-scale": () => ({ role: "admin", method: "GET", path: "/api/admin/academic/grade-scale" }),
+    "admin-grade-scale-save": () => ({ role: "admin", method: "PUT", path: "/api/admin/academic/grade-scale", body }),
+    "admin-class-teachers": () => ({ role: "admin", method: "GET", path: "/api/admin/class-teachers" }),
+    "admin-class-teacher-set": () => ({ role: "admin", method: "PUT", path: "/api/admin/class-teachers", body }),
+    "admin-term-results-release": () => ({ role: "admin", method: "PUT", path: "/api/admin/term-results/release", body }),
+    "student-term-results": () => ({ role: "student", method: "GET", path: "/api/student/term-results" }),
+    "student-term-report": () => ({ role: "student", method: "GET", path: `/api/student/term-results/${id(p.termId, "termId")}` }),
     "admin-admission-enquiries": () => ({ role: "admin", method: "GET", path: withQuery("/api/admin/enquiries/admissions", p, ["page", "limit", "search", "status", "from", "to"]) }),
   }
   const resolver = actions[action]

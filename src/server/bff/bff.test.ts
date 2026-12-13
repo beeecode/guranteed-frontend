@@ -529,6 +529,30 @@ test("teacher portal: own login and pages, staff-only score actions, other porta
   assert.throws(() => resolveAction("admin-teacher-update", { params: { teacherId: "../students" } }), /invalid/)
 })
 
+test("term report cards: pages per portal, staff broadsheet actions, admin-only release, student-only report", () => {
+  assert.equal(protectPath("/teacher/results", "integration", session("teacher")).action, "allow")
+  assert.equal(protectPath("/admin/term-results", "integration", session("admin")).action, "allow")
+  assert.equal(protectPath("/student/report-cards", "integration", session("student")).action, "allow")
+  assert.deepEqual(protectPath("/admin/term-results", "integration", session("teacher")), { action: "redirect", destination: "/teacher/dashboard" })
+  assert.deepEqual(protectPath("/student/report-cards", "integration", null), { action: "redirect", destination: "/student/login" })
+
+  for (const action of ["results-context", "results-broadsheet", "results-comments-save"]) {
+    const role = resolveAction(action, { payload: {} }).role
+    assert.equal(roleAllowed("teacher", role), true, action)
+    assert.equal(roleAllowed("admin", role), true, action)
+    assert.equal(roleAllowed("student", role), false, action)
+  }
+  for (const action of ["admin-grade-scale", "admin-grade-scale-save", "admin-class-teachers", "admin-class-teacher-set", "admin-term-results-release"]) {
+    assert.equal(roleAllowed("teacher", resolveAction(action, { payload: {} }).role), false, action)
+    assert.equal(roleAllowed("admin", resolveAction(action, { payload: {} }).role), true, action)
+  }
+  assert.equal(roleAllowed("teacher", resolveAction("student-term-report", { params: { termId: 4 } }).role), false)
+  assert.equal(resolveAction("results-broadsheet", { params: { class_level_id: 3, term_id: 4, student_id: "x" } }).path, "/api/results/broadsheet?term_id=4&class_level_id=3")
+  assert.equal(resolveAction("student-term-report", { params: { termId: 4 } }).path, "/api/student/term-results/4")
+  assert.equal(resolveAction("admin-term-results-release", { payload: { released: true } }).method, "PUT")
+  assert.throws(() => resolveAction("student-term-report", { params: { termId: "../exams" } }), /invalid/)
+})
+
 test("teacher sign-in keeps the teacher role in the session and cookie", async () => {
   const gateway: BackendGateway = {
     async request<T>(path: string) {

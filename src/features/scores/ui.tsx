@@ -10,10 +10,11 @@ export interface ErrorInfo { message: string; code: string | null; status: numbe
 
 const NOT_READY_MESSAGE = "Score entry is being set up: the school database update for this feature has not been applied yet. Please tell the administrator."
 
-export function errorInfo(reason: unknown, fallback: string): ErrorInfo {
+/** `notReadyMessage` replaces the API text when the feature's database update is missing. */
+export function errorInfo(reason: unknown, fallback: string, notReadyMessage = NOT_READY_MESSAGE): ErrorInfo {
   if (reason instanceof ApiError) {
     const code = reason.code ?? null
-    return { message: code === "FEATURE_NOT_READY" ? NOT_READY_MESSAGE : reason.message || fallback, code, status: reason.status, details: reason.details }
+    return { message: code === "FEATURE_NOT_READY" ? notReadyMessage : reason.message || fallback, code, status: reason.status, details: reason.details }
   }
   return { message: reason instanceof Error && reason.message ? reason.message : fallback, code: null, status: null }
 }
@@ -70,12 +71,12 @@ export function EmptyPanel({ icon, title, message, action }: { icon: ReactNode; 
   )
 }
 
-export function ErrorPanel({ error, onRetry }: { error: ErrorInfo; onRetry?: () => void }) {
+export function ErrorPanel({ error, onRetry, notReadyTitle = "Score entry is not switched on yet" }: { error: ErrorInfo; onRetry?: () => void; notReadyTitle?: string }) {
   const notReady = error.code === "FEATURE_NOT_READY"
   return (
     <EmptyPanel
       icon={<AlertTriangle className="h-6 w-6" />}
-      title={notReady ? "Score entry is not switched on yet" : "This could not be loaded"}
+      title={notReady ? notReadyTitle : "This could not be loaded"}
       message={error.message}
       action={onRetry ? (
         <button type="button" onClick={onRetry} className="inline-flex items-center gap-2 rounded-xl bg-[#B22234] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8B0000]">

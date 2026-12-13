@@ -8,6 +8,7 @@ export const studentNavItems: PortalNavItem[] = [
     path: "/student/dashboard",
   },
   { id: "results", label: "Results", emoji: "📊", path: "/student/results" },
+  { id: "report-cards", label: "Report Cards", emoji: "📄", path: "/student/report-cards" },
   {
     id: "performance",
     label: "Performance",
