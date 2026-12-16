@@ -1,8 +1,10 @@
 /**
- * Term report cards (API migrations 017 and 018): pure helpers shared by the broadsheet
- * (admin and class teacher) and the student's own report card. Everything printed comes
- * from the server — totals, grades, positions and averages are shown as given, never
- * recalculated (the average is only re-expressed as a percentage of the subject maximum).
+ * Term report cards (API migrations 017–019): pure helpers shared by the broadsheet
+ * (admin and class teacher) and the student's own report sheet. Everything printed comes
+ * from the server — totals, grades and averages are shown as given, never recalculated (the
+ * average is only re-expressed as a percentage, and a subject's CA scores are added up for
+ * the "A+B" column). The printed sheet follows the school's paper Report Sheet (client
+ * decision 2026-12-16): deep blue, no positions, admission number and passport photo.
  * Unit-tested in reportCard.test.ts.
  */
 
@@ -23,10 +25,14 @@ export interface ReportCard {
   rating_traits: RatingTrait[]
   rating_scale: RatingLevel[]
   student: ReportStudent
+  /** Passport photo (JPEG data URL) or null for an empty photo box. */
+  photo: string | null
 }
 
 export const SCHOOL_NAME = "Guaranteed Future Model Schools"
-export const SCHOOL_ADDRESS = "Ado-Ekiti, Ekiti State"
+export const SCHOOL_ADDRESS = "Similoluwa, Ado-Ekiti, Ekiti State"
+export const SCHOOL_PHONES = "08060715577, 09081212232"
+export const SCHOOL_MOTTO = "GFMS… Ever to Lead"
 const DASH = "—"
 const NO_SETTINGS: ReportSettings = { school_days: null, next_term_begins: null }
 
@@ -67,7 +73,7 @@ export function formatTermDate(value: string | null | undefined) {
 
 export const termLabel = (term: ReportTerm) => `${term.name}${term.session_name ? `, ${term.session_name}` : ""}`
 
-export function reportCardFromBroadsheet(sheet: Broadsheet, student: ReportStudent): ReportCard {
+export function reportCardFromBroadsheet(sheet: Broadsheet, student: ReportStudent, photo: string | null = null): ReportCard {
   return {
     term: sheet.term,
     class_level: sheet.class_level,
@@ -82,6 +88,7 @@ export function reportCardFromBroadsheet(sheet: Broadsheet, student: ReportStude
     rating_traits: sheet.rating_traits ?? [],
     rating_scale: sheet.rating_scale ?? [],
     student,
+    photo,
   }
 }
 
@@ -100,6 +107,7 @@ export function reportCardFromStudentReport(report: StudentReport): ReportCard {
     rating_traits: report.rating_traits ?? [],
     rating_scale: report.rating_scale ?? [],
     student: report.student,
+    photo: report.student.photo ?? null,
   }
 }
 
@@ -118,6 +126,8 @@ export interface ReleaseCheck {
   incompleteRatings: number
   schoolDaysNotSet: boolean
   nextTermNotSet: boolean
+  /** Migration 019 (0 until it is applied). */
+  missingAdmissionNumbers: number
 }
 
 /** What is still missing before release; shown to the administrator in the release confirmation. */
@@ -134,6 +144,7 @@ export function releaseCheck(sheet: Broadsheet): ReleaseCheck {
     incompleteRatings: extras && traits.length ? withResults.filter((student) => traits.some((trait) => !student.ratings?.[trait.key])).length : 0,
     schoolDaysNotSet: extras && (sheet.settings?.school_days ?? null) === null,
     nextTermNotSet: extras && !sheet.settings?.next_term_begins,
+    missingAdmissionNumbers: sheet.profiles_ready ? withResults.filter((student) => !student.admission_no).length : 0,
   }
 }
 
@@ -143,11 +154,12 @@ export function releaseWarnings(check: ReleaseCheck) {
   if (check.incompleteResults) list.push(`${plural(check.incompleteResults, "subject result has", "subject results have")} a score column still empty`)
   if (check.studentsWithoutScores) list.push(`${plural(check.studentsWithoutScores, "student has", "students have")} no scores this term and will get no report card`)
   if (check.missingClassTeacherComments) list.push(`${plural(check.missingClassTeacherComments, "report card has", "report cards have")} no class teacher's comment`)
-  if (check.missingPrincipalComments) list.push(`${plural(check.missingPrincipalComments, "report card has", "report cards have")} no principal's comment`)
+  if (check.missingPrincipalComments) list.push(`${plural(check.missingPrincipalComments, "report card has", "report cards have")} no head teacher's comment`)
   if (check.schoolDaysNotSet) list.push("the number of school days opened is not set for this term")
   if (check.missingAttendance) list.push(`${plural(check.missingAttendance, "report card has", "report cards have")} no days present`)
-  if (check.incompleteRatings) list.push(`${plural(check.incompleteRatings, "report card has", "report cards have")} behaviour or skills ratings missing`)
+  if (check.incompleteRatings) list.push(`${plural(check.incompleteRatings, "report card has", "report cards have")} psychomotor or affective ratings missing`)
   if (check.nextTermNotSet) list.push("the next term date is not set")
+  if (check.missingAdmissionNumbers) list.push(`${plural(check.missingAdmissionNumbers, "student has", "students have")} no admission number (Students → student details)`)
   return list
 }
 
@@ -228,157 +240,180 @@ export function changedRecords(students: ReportStudent[], draft: RecordDraft, tr
   return entries
 }
 
-// --- printable report cards (the "Termly Academic Report" layout) -------------------------
+// --- printable report sheets (the school's paper "Report Sheet" layout) --------------------
 
 const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] as string))
+/** Only our own JPEG/PNG data URLs or http(s) URLs are put in an <img src>. */
+const safeImage = (value: string | null | undefined) => (value && /^(data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+|https?:\/\/[^\s"'<>]+)$/.test(value) ? value : null)
+const LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
-function gradeKey(scale: GradeBand[]) {
+/** "A = (Excellent) 70 – 100" for each band, highest first. */
+export function gradeKeyLines(scale: GradeBand[]) {
   return [...scale].sort((a, b) => b.min_score - a.min_score).map((band, index, list) => {
     const previous = list[index - 1]
     const upper = !previous ? 100 : previous.min_score - (Number.isInteger(previous.min_score) && Number.isInteger(band.min_score) ? 1 : 0.01)
-    return `<span>${escapeHtml(band.grade)}: ${escapeHtml(band.min_score)}–${escapeHtml(formatScore(upper))}</span>`
-  }).join(" &nbsp;|&nbsp; ")
+    return `${band.grade} = (${band.remark}) ${band.min_score} – ${formatScore(upper)}`
+  })
+}
+
+/** Sum of the recorded scores in the CA (non-exam) columns, or null when none is recorded. */
+export function caTotal(scores: Record<string, number>, components: ReportComponent[]) {
+  const values = components.filter((component) => !component.is_exam).map((component) => scores[component.id]).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+  return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) * 100) / 100 : null
 }
 
 function ratingsTable(title: string, traits: RatingTrait[], ratings: Record<string, number>) {
-  const rows = traits.map((trait) => `<tr><td>${escapeHtml(trait.label)}</td><td class="center">${ratings[trait.key] ? escapeHtml(ratings[trait.key]) : DASH}</td></tr>`).join("")
-  return `<table class="ratings"><thead><tr><th>${escapeHtml(title)}</th><th class="center rating-col">Rating</th></tr></thead><tbody>${rows}</tbody></table>`
+  const head = `<tr><th class="trait">${escapeHtml(title)}</th>${[1, 2, 3, 4, 5].map((value) => `<th class="tick">${value}</th>`).join("")}</tr>`
+  const rows = traits.map((trait) => `<tr><td class="trait">${escapeHtml(trait.label)}</td>${[1, 2, 3, 4, 5].map((value) => `<td class="tick">${ratings[trait.key] === value ? "&#10003;" : ""}</td>`).join("")}</tr>`).join("")
+  return `<table class="ratings"><thead>${head}</thead><tbody>${rows}</tbody></table>`
 }
 
 function cardHtml(card: ReportCard, logoUrl: string) {
   const { student, settings } = card
   const columns = [...card.components].sort((a, b) => a.sort_order - b.sort_order)
+  const caColumns = columns.filter((column) => !column.is_exam)
+  const showCaTotal = caColumns.length >= 2
+  const letter = (index: number) => LETTERS[index] ?? ""
+  const caLetters = caColumns.map((column) => letter(columns.indexOf(column)).toUpperCase()).join("+")
   const anyIncomplete = card.subjects.some((subject) => student.subjects[subject.id] && !student.subjects[subject.id]!.complete)
   const absent = daysAbsent(settings.school_days, student.days_present)
   const nextTerm = formatTermDate(settings.next_term_begins)
-  const behaviour = card.rating_traits.filter((trait) => trait.group === "behaviour")
-  const skills = card.rating_traits.filter((trait) => trait.group === "skills")
+  const psychomotor = card.rating_traits.filter((trait) => trait.group === "psychomotor")
+  const affective = card.rating_traits.filter((trait) => trait.group === "affective")
   const possible = student.subject_count * card.max_total
+  const percent = averagePercent(student.average, card.max_total)
+  const photo = safeImage(card.photo)
+  const value = (text: unknown, empty = "") => (text === null || text === undefined || text === "" ? empty : escapeHtml(text))
 
+  const heads = [
+    ...columns.map((column, index) => `<th><span class="letter">(${letter(index)})</span>${escapeHtml(column.name)}<span class="max">${escapeHtml(column.max_score)}</span></th>`),
+    ...(showCaTotal ? [`<th><span class="letter">(${letter(columns.length)})</span>${escapeHtml(caLetters)}<span class="max">CA total</span></th>`] : []),
+    `<th><span class="letter">(${letter(columns.length + (showCaTotal ? 1 : 0))})</span>Total Score<span class="max">${escapeHtml(card.max_total)}</span></th>`,
+    `<th>Grade</th>`,
+    `<th class="remark">Teacher&apos;s Remark</th>`,
+  ].join("")
   const rows = card.subjects.length
     ? card.subjects.map((subject) => {
       const result = student.subjects[subject.id]!
       return `<tr>
-        <td>${escapeHtml(subject.name)}</td>
-        ${columns.map((column) => `<td class="center">${escapeHtml(formatScore(result.scores[column.id]))}</td>`).join("")}
-        <td class="center"><strong>${escapeHtml(formatScore(result.total))}</strong>${result.complete ? "" : "*"}</td>
-        <td class="center"><strong>${escapeHtml(result.grade ?? DASH)}</strong></td>
-        <td class="center">${escapeHtml(result.remark ?? DASH)}</td>
-        <td class="center">${escapeHtml(ordinal(result.position))}</td>
+        <td class="subject">${escapeHtml(subject.name)}</td>
+        ${columns.map((column) => `<td>${escapeHtml(formatScore(result.scores[column.id]))}</td>`).join("")}
+        ${showCaTotal ? `<td>${escapeHtml(formatScore(caTotal(result.scores, columns)))}</td>` : ""}
+        <td><strong>${escapeHtml(formatScore(result.total))}</strong>${result.complete ? "" : "*"}</td>
+        <td><strong>${value(result.grade, DASH)}</strong></td>
+        <td class="remark">${value(result.remark, DASH)}</td>
       </tr>`
     }).join("")
-    : `<tr><td colspan="${columns.length + 5}" class="center muted">No scores recorded this term.</td></tr>`
+    : `<tr><td colspan="${columns.length + (showCaTotal ? 5 : 4)}" class="empty">No scores recorded this term.</td></tr>`
 
-  const box = (label: string, value: string) => `<div class="box"><div class="label">${label}</div><div class="value">${value}</div></div>`
-  const scale = card.rating_scale.length ? card.rating_scale : [{ value: 5, label: "Excellent" }, { value: 4, label: "Very Good" }, { value: 3, label: "Good" }, { value: 2, label: "Fair" }, { value: 1, label: "Needs Improvement" }]
+  const field = (label: string, content: string, wide = false) => `<div class="field${wide ? " wide" : ""}"><span class="label">${label}</span><span class="value">${content}</span></div>`
+  const keyLines = card.rating_scale.length ? card.rating_scale : []
 
   return `<section class="card">
+<div class="bar"></div>
 <header>
-  <img src="${escapeHtml(logoUrl)}" alt="">
+  <img class="logo" src="${escapeHtml(logoUrl)}" alt="">
   <div class="heading">
     <h1>${escapeHtml(SCHOOL_NAME.toUpperCase())}</h1>
-    <div class="address">${escapeHtml(SCHOOL_ADDRESS)}</div>
-    <div class="rule"></div>
-    <h2>TERMLY ACADEMIC REPORT</h2>
-    <div class="session">${escapeHtml(card.term.session_name ? `${card.term.session_name} Academic Session` : "Academic Session")} &bull; ${escapeHtml(card.term.name)}</div>
+    <div class="address">${escapeHtml(SCHOOL_ADDRESS.toUpperCase())}</div>
+    <div class="phones">TEL: ${escapeHtml(SCHOOL_PHONES)}</div>
+    <div class="motto">MOTTO: ${escapeHtml(SCHOOL_MOTTO.toUpperCase())}</div>
   </div>
+  <div class="photo">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : "<span>PASSPORT</span>"}</div>
 </header>
-<div class="identity">
-  <table class="info">
-    <tr><td class="label">Student:</td><td><strong>${escapeHtml(student.full_name)}</strong></td></tr>
-    <tr><td class="label">Admission No.:</td><td><strong>${escapeHtml(student.student_id || DASH)}</strong></td></tr>
-    <tr><td class="label">Class:</td><td><strong>${escapeHtml(card.class_level.name)}</strong></td></tr>
-    <tr class="attendance"><td colspan="2"><strong>School Days:</strong> ${escapeHtml(settings.school_days ?? DASH)} &nbsp;|&nbsp; <strong>Days Present:</strong> ${escapeHtml(student.days_present ?? DASH)} &nbsp;|&nbsp; <strong>Days Absent:</strong> ${escapeHtml(absent ?? DASH)}</td></tr>
-  </table>
-  <div class="photo"><span>PHOTO</span></div>
+<h2>REPORT SHEET</h2>
+<div class="details">
+  <div class="line">${field("NAME OF STUDENT:", `<strong>${escapeHtml(student.full_name.toUpperCase())}</strong>`, true)}${field("CLASS:", value(card.class_level.name.toUpperCase()))}</div>
+  <div class="line">${field("ADMISSION NO.:", value(student.admission_no))}${field("NUMBER IN CLASS:", value(card.class_size || null))}${field("TERM:", value(card.term.name.replace(/\s*term$/i, "").toUpperCase()))}${field("SESSION:", value(card.term.session_name))}</div>
+  <div class="line">${field("TOTAL MARKS OBTAINABLE:", value(possible || null))}${field("TOTAL MARKS OBTAINED:", escapeHtml(formatScore(student.total)))}${field("AVERAGE:", escapeHtml(percent))}</div>
+  <div class="line">${field("SCHOOL DAYS OPENED:", value(settings.school_days))}${field("DAYS PRESENT:", value(student.days_present))}${field("DAYS ABSENT:", value(absent))}</div>
 </div>
+<h3>COGNITIVE ABILITY</h3>
 <table class="scores">
-  <thead><tr><th class="subject">Subject</th>${columns.map((column) => `<th class="center">${escapeHtml(column.code)}<div class="max">(${escapeHtml(column.max_score)})</div></th>`).join("")}<th class="center">Total<div class="max">(${escapeHtml(card.max_total)})</div></th><th class="center">Grade</th><th class="center">Remark</th><th class="center">Position</th></tr></thead>
+  <thead><tr><th class="subject">SUBJECTS</th>${heads}</tr></thead>
   <tbody>${rows}</tbody>
 </table>
 ${anyIncomplete ? '<p class="note">* Not every score was recorded for this subject; the total is of the scores recorded.</p>' : ""}
+<div class="lower">
+  <div class="analysis"><div class="title">RESULT ANALYSES</div>${gradeKeyLines(card.grade_scale).map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>
+  ${psychomotor.length ? ratingsTable("PSYCHOMOTOR SKILLS", psychomotor, student.ratings ?? {}) : ""}
+  ${affective.length ? ratingsTable("AFFECTIVE DOMAIN", affective, student.ratings ?? {}) : ""}
+  ${keyLines.length ? `<div class="key"><div class="title">KEY TO RATINGS</div>${keyLines.map((level) => `<div>${escapeHtml(level.value)}. ${escapeHtml(level.label)}</div>`).join("")}</div>` : ""}
+</div>
 <div class="summary">
-  ${box("Total Score", `${escapeHtml(formatScore(student.total))}${possible ? ` / ${escapeHtml(possible)}` : ""}`)}
-  ${box("Average", escapeHtml(averagePercent(student.average, card.max_total)))}
-  ${box("Overall Grade", escapeHtml(student.grade ?? DASH))}
-  ${box("Position", `${escapeHtml(ordinal(student.position))}${card.class_size ? ` <small>of ${escapeHtml(card.class_size)}</small>` : ""}`)}
-  ${box("Class Average", escapeHtml(averagePercent(card.class_average, card.max_total)))}
+  <div class="row"><span class="label">Overall Percentage:</span><span class="fill">${escapeHtml(percent)}</span><span class="label">Overall Grade:</span><span class="fill">${value(student.grade, DASH)}${student.remark ? ` (${escapeHtml(student.remark)})` : ""}</span></div>
+  <div class="row"><span class="label">Class Teacher&apos;s Comment:</span><span class="fill comment">${value(student.class_teacher_comment)}</span></div>
+  <div class="row sign"><span class="name">${card.class_teacher ? escapeHtml(card.class_teacher.full_name) : ""}</span><span class="label">Signature:</span><span class="fill short"></span></div>
+  <div class="row"><span class="label">Head Teacher&apos;s Comment:</span><span class="fill comment">${value(student.principal_comment)}</span></div>
+  <div class="row sign"><span class="name"></span><span class="label">Signature:</span><span class="fill short"></span></div>
+  <div class="row"><span class="label">Next Term Begins:</span><span class="fill">${nextTerm ? escapeHtml(nextTerm) : ""}</span><span class="label">School Stamp:</span><span class="fill stamp"></span></div>
 </div>
-<div class="traits">
-  ${ratingsTable("Behaviour & Attitude", behaviour, student.ratings ?? {})}
-  ${ratingsTable("Practical Skills", skills, student.ratings ?? {})}
-</div>
-<p class="scale"><strong>Ratings:</strong> ${scale.map((level) => `${escapeHtml(level.value)} ${escapeHtml(level.label)}`).join(" &bull; ")}</p>
-<table class="comments">
-  <tr><td class="label">Class Teacher:</td><td>${student.class_teacher_comment ? escapeHtml(student.class_teacher_comment) : '<span class="muted">No comment.</span>'}</td></tr>
-  <tr><td class="label">Principal:</td><td>${student.principal_comment ? escapeHtml(student.principal_comment) : '<span class="muted">No comment.</span>'}</td></tr>
-</table>
-<div class="signatures">
-  <div><div class="line"></div>Class Teacher&apos;s Signature${card.class_teacher ? `<div class="muted">${escapeHtml(card.class_teacher.full_name)}</div>` : ""}</div>
-  <div><div class="line"></div>Principal&apos;s Signature</div>
-</div>
-<div class="bottom">
-  <div><strong>Next Term Begins:</strong> ${nextTerm ? escapeHtml(nextTerm) : '<span class="blank"></span>'}</div>
-  <div class="grades">${gradeKey(card.grade_scale)}</div>
-</div>
-<footer><span>${escapeHtml(SCHOOL_NAME)} &bull; ${escapeHtml(SCHOOL_ADDRESS)}</span><span>Computer-generated report</span></footer>
+<div class="bar bottom"></div>
 </section>`
 }
 
-/** One A4 page per card. Used for a single student and for a whole class. */
-export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title = "Report cards") {
+/** One A4 page per student. Used for a single student and for a whole class. */
+export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title = "Report sheets") {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
-  @page { size: A4; margin: 10mm; }
+  /* No page margin: browsers then print no page address, title or date on the sheet. */
+  @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
-  body { font-family: Georgia, "Times New Roman", serif; color: #1c0a04; margin: 0; font-size: 11px; font-variant-numeric: lining-nums tabular-nums; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .card { page-break-after: always; break-after: page; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; font-size: 10.5px; background: #e5e7eb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card { width: 210mm; min-height: 296mm; margin: 0 auto 8mm; padding: 7mm 9mm 6mm; background: #fff; display: flex; flex-direction: column; page-break-after: always; break-after: page; }
   .card:last-child { page-break-after: auto; break-after: auto; }
-  .muted { color: #7a5c3a; font-weight: 400; }
-  .center { text-align: center; }
-  header { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
-  header img { width: 84px; height: 84px; object-fit: contain; }
+  @media print { body { background: #fff; } .card { margin: 0; } }
+  .bar { height: 5mm; background: #0b2a6f; margin: 0 -9mm 3mm; }
+  .bar.bottom { margin: auto -9mm 0; }
+  header { display: flex; align-items: center; gap: 10px; }
+  header .logo { width: 27mm; height: 27mm; object-fit: contain; }
   .heading { flex: 1; text-align: center; }
-  h1 { margin: 0; font-size: 21px; letter-spacing: .02em; color: #1c0a04; }
-  .address { font-size: 12px; margin-top: 2px; }
-  .rule { height: 2px; background: #8b0000; margin: 6px 30px; }
-  h2 { margin: 0; font-size: 17px; color: #8b0000; letter-spacing: .03em; }
-  .session { font-size: 11.5px; margin-top: 2px; }
-  .identity { display: flex; gap: 10px; border: 1px solid #d9c6b2; padding: 6px; margin-bottom: 10px; }
-  .info { flex: 1; border-collapse: collapse; }
-  .info td { padding: 5px 8px; border-bottom: 1px solid #eadfd3; }
-  .info td.label { width: 120px; color: #3a2a1c; }
-  .info tr.attendance td { background: #fbefef; border-bottom: 0; padding: 7px 8px; }
-  .photo { width: 104px; min-height: 118px; border: 1px solid #d9c6b2; background: #f4eeee; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; color: #9a8a80; font-size: 11px; font-weight: 700; letter-spacing: .05em; }
-  table.scores, table.ratings, table.comments { width: 100%; border-collapse: collapse; }
-  .scores th, .ratings th { background: #8b0000; color: #fff; font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; padding: 5px 6px; border: 1px solid #8b0000; text-align: left; }
-  .scores th.center, .ratings th.center { text-align: center; }
-  .scores th .max { font-weight: 400; font-size: 9.5px; text-transform: none; }
-  .scores td { border: 1px solid #e3d6c8; padding: 4px 6px; }
-  .scores th.subject { width: 30%; }
-  .note { margin: 4px 0 0; font-size: 9.5px; color: #7a5c3a; }
-  .summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0; }
-  .box { border: 1px solid #d9c6b2; text-align: center; }
-  .box .label { background: #fbefef; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 4px 2px; }
-  .box .value { font-size: 16px; font-weight: 700; padding: 5px 2px; }
-  .box .value small { font-size: 10px; font-weight: 400; }
-  .traits { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .ratings td { border: 1px solid #e3d6c8; padding: 3px 6px; }
-  .ratings .rating-col { width: 70px; }
-  .scale { text-align: center; font-size: 10px; margin: 6px 0 8px; }
-  .comments { border: 1px solid #d9c6b2; }
-  .comments td { padding: 6px 8px; border-bottom: 1px solid #eadfd3; vertical-align: top; }
-  .comments tr:last-child td { border-bottom: 0; }
-  .comments td.label { width: 110px; font-weight: 700; color: #8b0000; }
-  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin: 30px 30px 0; text-align: center; font-size: 10.5px; }
-  .signatures .line { border-top: 1px solid #1c0a04; margin-bottom: 4px; }
-  .bottom { margin-top: 16px; font-size: 10.5px; }
-  .bottom .blank { display: inline-block; width: 170px; border-bottom: 1px solid #1c0a04; }
-  .bottom .grades { margin-top: 6px; font-size: 9.5px; text-align: center; color: #3a2a1c; }
-  .bottom .grades span { white-space: nowrap; }
-  footer { display: flex; justify-content: space-between; border-top: 2px solid #8b0000; margin-top: 8px; padding-top: 4px; font-size: 9px; color: #7a5c3a; }
+  h1 { margin: 0; font-family: "Arial Black", "Arial Bold", Arial, sans-serif; font-size: 24px; line-height: 1.05; color: #0b2a6f; letter-spacing: .01em; }
+  .address, .phones { font-weight: 700; font-size: 12px; margin-top: 2px; }
+  .motto { display: inline-block; margin-top: 3px; padding: 1px 10px; border-radius: 10px; background: #0b2a6f; color: #fff; font-size: 10px; font-weight: 700; font-style: italic; }
+  .photo { width: 26mm; height: 31mm; border: 1.5px solid #0b2a6f; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 9px; font-weight: 700; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  h2 { margin: 3px 0 4px; text-align: center; font-family: "Arial Black", "Arial Bold", Arial, sans-serif; font-size: 22px; color: #0b2a6f; letter-spacing: .06em; }
+  .details { display: flex; flex-direction: column; gap: 3px; }
+  .line { display: flex; gap: 4px; }
+  .field { flex: 1; display: flex; border: 1px solid #0b2a6f; min-height: 18px; }
+  .field.wide { flex: 2.4; }
+  .field .label { background: #0b2a6f; color: #fff; font-weight: 700; font-size: 9px; padding: 3px 5px; white-space: nowrap; display: flex; align-items: center; }
+  .field .value { flex: 1; padding: 2px 6px; display: flex; align-items: center; font-size: 11px; font-weight: 700; }
+  h3 { margin: 6px 0 3px; font-size: 13px; color: #0b2a6f; letter-spacing: .03em; }
+  table { border-collapse: collapse; }
+  .scores { width: 100%; }
+  .scores th, .scores td { border: 1px solid #0b2a6f; padding: 2.5px 3px; text-align: center; }
+  .scores th { background: #e8eefb; color: #0b2a6f; font-size: 8.5px; line-height: 1.15; font-weight: 700; vertical-align: bottom; }
+  .scores th .letter { display: block; font-weight: 400; }
+  .scores th .max { display: block; font-weight: 400; color: #334155; }
+  .scores th.subject { font-size: 11px; vertical-align: middle; text-align: left; padding-left: 6px; }
+  .scores td { font-size: 10.5px; }
+  .scores td.subject { text-align: left; padding-left: 6px; font-weight: 700; width: 30%; }
+  .scores td.remark, .scores th.remark { width: 14%; }
+  .scores td.empty { color: #64748b; padding: 10px; }
+  .note { margin: 2px 0 0; font-size: 8.5px; color: #475569; }
+  .lower { display: grid; grid-template-columns: 1fr 1.35fr 1.55fr 1.15fr; gap: 6px; margin-top: 7px; align-items: start; }
+  .lower .title { font-weight: 700; text-decoration: underline; margin-bottom: 3px; font-size: 9.5px; color: #0b2a6f; }
+  .analysis div, .key div { font-size: 8.8px; line-height: 1.45; }
+  .key { border: 1.5px solid #0b2a6f; padding: 4px 5px; }
+  .key .title { text-decoration: none; background: #0b2a6f; color: #fff; padding: 2px 4px; margin: -4px -5px 4px; text-align: center; }
+  .ratings { width: 100%; }
+  .ratings th, .ratings td { border: 1px solid #0b2a6f; font-size: 8.5px; padding: 1.5px 3px; }
+  .ratings th { background: #e8eefb; color: #0b2a6f; }
+  .ratings .trait { text-align: left; }
+  .ratings .tick { width: 13px; text-align: center; font-weight: 700; color: #0b2a6f; }
+  .summary { margin-top: 8px; background: #fdf6c3; border: 1px solid #e3d77a; padding: 5px 8px 6px; }
+  .summary .row { display: flex; align-items: flex-end; gap: 6px; margin: 4px 0; }
+  .summary .label { font-weight: 700; white-space: nowrap; font-size: 10.5px; }
+  .summary .fill { flex: 1; border-bottom: 1px dotted #0f172a; min-height: 14px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 11px; padding: 0 4px; }
+  .summary .fill.short { flex: 0 0 45mm; }
+  .summary .fill.stamp { flex: 0 0 40mm; min-height: 22px; }
+  .summary .sign { justify-content: flex-end; }
+  .summary .sign .name { flex: 1; text-align: right; font-size: 9px; color: #334155; }
 </style></head><body>
 ${cards.map((card) => cardHtml(card, logoUrl)).join("\n")}
-<script>window.addEventListener("load", function () { setTimeout(function () { window.print() }, 200) })</script>
+<script>window.addEventListener("load", function () { setTimeout(function () { window.print() }, 300) })</script>
 </body></html>`
 }

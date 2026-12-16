@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react"
 import { AlertTriangle, CheckCircle2, Copy, KeyRound, LoaderCircle, Lock, Printer, X } from "lucide-react"
 import { bffClient } from "@/lib/api/bffClient"
 import { printResultSheet } from "@/lib/printResultSheet"
+import { ReportSheetDetails } from "./ReportSheetDetails"
 
 interface Level { id: number; name: string; code: string; is_active?: boolean }
 interface Profile {
@@ -183,6 +184,9 @@ export function StudentDetailsModal({ studentId, levels, onClose, onChanged, onN
                   {saving ? <LoaderCircle className="w-4 h-4 animate-spin" /> : null} Save changes
                 </button>
               </section>
+
+              {/* Admission number and passport photo for the term report sheet (migration 019) */}
+              <ReportSheetDetails studentId={student.id} studentName={student.full_name} />
 
               {/* Exam history */}
               <section className="rounded-2xl border border-[#E8D9CB] p-5">

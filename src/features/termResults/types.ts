@@ -48,13 +48,17 @@ export interface ReportStudent {
   days_present: number | null
   /** Migration 018: trait key to rating 1-5 (only rated traits). */
   ratings: Record<string, number>
+  /** Migration 019: typed by an administrator; null until set (or before 019). */
+  admission_no?: string | null
+  /** Migration 019: JPEG data URL; only on the student's own report (staff load photos separately). */
+  photo?: string | null
 }
 
 export interface SubjectStat { id: number; name: string; count: number; average: number | null; highest: number | null; lowest: number | null }
 export interface ReleaseState { released: boolean; released_at: string | null }
 /** Migration 018: per-term report card details. */
 export interface ReportSettings { school_days: number | null; next_term_begins: string | null }
-export interface RatingTrait { key: string; label: string; group: "behaviour" | "skills" }
+export interface RatingTrait { key: string; label: string; group: "psychomotor" | "affective" }
 export interface RatingLevel { value: number; label: string }
 export interface PersonRef { id: string; full_name: string }
 
@@ -75,6 +79,8 @@ export interface Broadsheet {
   settings: ReportSettings
   rating_traits: RatingTrait[]
   rating_scale: RatingLevel[]
+  /** false until migration 019 is applied (no admission numbers or photos yet). */
+  profiles_ready?: boolean
 }
 
 export interface StudentReportListItem {

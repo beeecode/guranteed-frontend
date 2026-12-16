@@ -12,10 +12,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   Search, Plus, Download, Upload, ChevronLeft, ChevronRight, Trash2, KeyRound, Power, Eye,
-  LoaderCircle, Copy, Printer, X, AlertTriangle, CheckCircle2,
+  LoaderCircle, Copy, Printer, X, AlertTriangle, CheckCircle2, IdCard,
 } from "lucide-react"
 import { bffClient } from "@/lib/api/bffClient"
 import { StudentDetailsModal } from "./StudentDetailsModal"
+import { AdmissionNumbersImport } from "./AdmissionNumbersImport"
 
 interface Level { id: number; name: string; code: string; is_active?: boolean }
 interface Student {
@@ -66,6 +67,7 @@ export function StudentsManager() {
   const [credentials, setCredentials] = useState<{ title: string; items: Credential[] } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [viewingId, setViewingId] = useState<string | null>(null)
+  const [admissionOpen, setAdmissionOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
@@ -183,6 +185,9 @@ export function StudentsManager() {
           <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => importCsv(e.target.files?.[0])} />
           <button onClick={() => fileRef.current?.click()} disabled={busy !== null} title="CSV columns: Full Name, Class (class code, e.g. SS1)" className="flex items-center gap-2 px-4 py-3 rounded-xl border border-[#D9C6B2] text-sm bg-white text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50">
             {busy === "import" ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Import
+          </button>
+          <button onClick={() => setAdmissionOpen(true)} disabled={busy !== null} title="Admission numbers for report sheets, from a CSV" className="flex items-center gap-2 px-4 py-3 rounded-xl border border-[#D9C6B2] text-sm bg-white text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50">
+            <IdCard className="w-4 h-4" /> Admission Nos.
           </button>
           <button onClick={exportList} disabled={busy !== null} className="flex items-center gap-2 px-4 py-3 rounded-xl border border-[#D9C6B2] text-sm bg-white text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50">
             {busy === "export" ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Export
@@ -351,6 +356,7 @@ export function StudentsManager() {
         />
       )}
 
+      {admissionOpen ? <AdmissionNumbersImport onClose={() => setAdmissionOpen(false)} onSaved={(message) => { setAdmissionOpen(false); setError(""); setNotice(message) }} /> : null}
       {viewingId ? (
         <StudentDetailsModal
           studentId={viewingId}

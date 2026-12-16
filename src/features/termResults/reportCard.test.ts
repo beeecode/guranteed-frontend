@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { averagePercent, buildReportCardsHtml, changedComments, changedRecords, daysAbsent, formatScore, formatTermDate, initialComments, initialRecords, invalidDays, ordinal, releaseCheck, releaseWarnings, reportCardFromBroadsheet, reportCardFromStudentReport, tooLongComments } from "./reportCard.ts"
+import { averagePercent, buildReportCardsHtml, caTotal, gradeKeyLines, changedComments, changedRecords, daysAbsent, formatScore, formatTermDate, initialComments, initialRecords, invalidDays, ordinal, releaseCheck, releaseWarnings, reportCardFromBroadsheet, reportCardFromStudentReport, tooLongComments } from "./reportCard.ts"
 import type { Broadsheet, RatingTrait, ReportStudent } from "./types.ts"
 
 const student = (overrides: Partial<ReportStudent>): ReportStudent => ({
@@ -9,9 +9,9 @@ const student = (overrides: Partial<ReportStudent>): ReportStudent => ({
 })
 
 const TRAITS: RatingTrait[] = [
-  { key: "punctuality", label: "Punctuality", group: "behaviour" },
-  { key: "neatness", label: "Neatness", group: "behaviour" },
-  { key: "handwriting", label: "Handwriting", group: "skills" },
+  { key: "punctuality", label: "Punctuality", group: "affective" },
+  { key: "neatness", label: "Neatness", group: "affective" },
+  { key: "creativity", label: "Creativity", group: "psychomotor" },
 ]
 
 const sheet = (): Broadsheet => ({
@@ -40,7 +40,7 @@ const sheet = (): Broadsheet => ({
   rating_scale: [{ value: 5, label: "Excellent" }, { value: 4, label: "Very Good" }, { value: 3, label: "Good" }, { value: 2, label: "Fair" }, { value: 1, label: "Needs Improvement" }],
 })
 
-const NO_EXTRAS = { missingAttendance: 0, incompleteRatings: 0, schoolDaysNotSet: false, nextTermNotSet: false }
+const NO_EXTRAS = { missingAttendance: 0, incompleteRatings: 0, schoolDaysNotSet: false, nextTermNotSet: false, missingAdmissionNumbers: 0 }
 
 test("ordinal positions", () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "101st", "111th"])
@@ -60,7 +60,7 @@ test("release check counts incomplete results, students without scores and missi
     "1 subject result has a score column still empty",
     "1 student has no scores this term and will get no report card",
     "1 report card has no class teacher's comment",
-    "1 report card has no principal's comment",
+    "1 report card has no head teacher's comment",
   ])
   assert.deepEqual(releaseWarnings({ incompleteResults: 0, studentsWithoutScores: 0, missingClassTeacherComments: 0, missingPrincipalComments: 0, ...NO_EXTRAS }), [])
 })
@@ -85,7 +85,7 @@ test("release check adds attendance, ratings and term details once migration 018
   const data = sheet()
   data.extras_ready = true
   data.students[0]!.days_present = 60
-  data.students[0]!.ratings = { punctuality: 5, neatness: 4, handwriting: 3 }
+  data.students[0]!.ratings = { punctuality: 5, neatness: 4, creativity: 3 }
   data.students[1]!.ratings = { punctuality: 5 }
   const check = releaseCheck(data)
   assert.deepEqual({ missingAttendance: check.missingAttendance, incompleteRatings: check.incompleteRatings, schoolDaysNotSet: check.schoolDaysNotSet, nextTermNotSet: check.nextTermNotSet },
@@ -93,7 +93,7 @@ test("release check adds attendance, ratings and term details once migration 018
   assert.deepEqual(releaseWarnings(check).slice(4), [
     "the number of school days opened is not set for this term",
     "1 report card has no days present",
-    "1 report card has behaviour or skills ratings missing",
+    "1 report card has psychomotor or affective ratings missing",
     "the next term date is not set",
   ])
   data.settings = { school_days: 64, next_term_begins: "2027-01-11" }
@@ -121,10 +121,10 @@ test("records: only changed days and ratings are sent; cleared values become nul
   students[0]!.days_present = 60
   students[0]!.ratings = { punctuality: 5 }
   const draft = initialRecords(students, TRAITS)
-  assert.deepEqual(draft.s1, { days: "60", ratings: { punctuality: "5", neatness: "", handwriting: "" } })
+  assert.deepEqual(draft.s1, { days: "60", ratings: { punctuality: "5", neatness: "", creativity: "" } })
   assert.deepEqual(changedRecords(students, draft, TRAITS), [])
-  draft.s1 = { days: "", ratings: { punctuality: "", neatness: "4", handwriting: "" } }
-  draft.s2 = { days: " 58 ", ratings: { punctuality: "", neatness: "", handwriting: "" } }
+  draft.s1 = { days: "", ratings: { punctuality: "", neatness: "4", creativity: "" } }
+  draft.s2 = { days: " 58 ", ratings: { punctuality: "", neatness: "", creativity: "" } }
   assert.deepEqual(changedRecords(students, draft, TRAITS), [
     { student_id: "s1", days_present: null, ratings: { punctuality: null, neatness: 4 } },
     { student_id: "s2", days_present: 58 },
@@ -137,42 +137,56 @@ test("records: only changed days and ratings are sent; cleared values become nul
   assert.deepEqual(invalidDays(draft, null), ["s2", "s3"])
 })
 
-test("report card HTML: escaped, columns in order, only the student's subjects, incomplete marked", () => {
+test("report sheet HTML: the paper Report Sheet layout, escaped, no positions, CA total, ticks", () => {
   const data = sheet()
   data.settings = { school_days: 64, next_term_begins: "2027-01-11" }
   data.students[0]!.days_present = 60
-  data.students[0]!.ratings = { punctuality: 5, handwriting: 3 }
-  const card = reportCardFromBroadsheet(data, data.students[0]!)
+  data.students[0]!.ratings = { punctuality: 5, creativity: 3 }
+  data.students[0]!.admission_no = "GFMS/2026/<1>"
+  const card = reportCardFromBroadsheet(data, data.students[0]!, "data:image/jpeg;base64,/9j/AAAA")
   assert.deepEqual(card.subjects.map((subject) => subject.name), ["Mathematics"])
   const html = buildReportCardsHtml([card], "https://example.test/logo.png", "SS1 <report>")
-  assert.ok(html.includes("Ada &lt;Obi&gt;") && !html.includes("Ada <Obi>"))
+  assert.ok(html.includes("ADA &lt;OBI&gt;") && !html.includes("<OBI>"))
   assert.ok(html.includes("<title>SS1 &lt;report&gt;</title>"))
-  assert.ok(html.indexOf(">CA1<") < html.indexOf(">CA2<") && html.indexOf(">CA2<") < html.indexOf(">EXAM<"))
+  assert.ok(html.indexOf("First CA") < html.indexOf("Second CA") && html.indexOf("Second CA") < html.indexOf("Examination"))
+  assert.ok(html.includes(">A+B<"), "CA total column")
+  assert.ok(html.includes("<td>20</td>"), "CA total of the recorded CA scores (20 + nothing)")
   assert.ok(!html.includes("English"))
   assert.ok(html.includes("<strong>80</strong>*"))
-  assert.ok(html.includes("TERMLY ACADEMIC REPORT"))
-  assert.ok(html.includes("Ado-Ekiti, Ekiti State"))
-  assert.ok(html.includes("2026/2027 Academic Session &bull; First Term"))
-  assert.ok(html.includes("<strong>School Days:</strong> 64") && html.includes("<strong>Days Present:</strong> 60") && html.includes("<strong>Days Absent:</strong> 4"))
-  assert.ok(html.includes("PHOTO"))
-  assert.ok(html.includes("80 / 100"), "total score out of possible")
+  assert.ok(html.includes("REPORT SHEET") && html.includes("SIMILOLUWA, ADO-EKITI, EKITI STATE") && html.includes("TEL: 08060715577, 09081212232"))
+  assert.ok(html.includes("GFMS/2026/&lt;1&gt;"), "admission number, escaped")
+  assert.ok(html.includes('<img src="data:image/jpeg;base64,/9j/AAAA"'), "passport photo")
+  assert.ok(html.includes(">FIRST<") && html.includes(">2026/2027<"))
+  assert.ok(html.includes("SCHOOL DAYS OPENED:</span><span class=\"value\">64") && html.includes("DAYS PRESENT:</span><span class=\"value\">60") && html.includes("DAYS ABSENT:</span><span class=\"value\">4"))
+  assert.ok(html.includes("TOTAL MARKS OBTAINABLE:</span><span class=\"value\">100"))
   assert.ok(html.includes("80%"), "average as a percentage")
-  assert.ok(html.includes("1st <small>of 2</small>"))
-  assert.ok(html.includes("65%"), "class average")
-  assert.ok(html.includes("<td>Punctuality</td><td class=\"center\">5</td>"))
-  assert.ok(html.includes("<td>Neatness</td><td class=\"center\">\u2014</td>"))
-  assert.ok(html.indexOf("Behaviour &amp; Attitude") < html.indexOf("Practical Skills"))
-  assert.ok(html.includes("5 Excellent &bull; 4 Very Good"))
-  assert.ok(html.includes("Mrs Bello"))
-  assert.ok(html.includes("No comment."), "missing principal comment")
+  assert.ok(!/position|1st/i.test(html.replace(/position:/g, "")), "no positions anywhere")
+  assert.ok(!html.includes("65%"), "no class average")
+  assert.ok(html.includes("<td class=\"trait\">Punctuality</td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\">&#10003;</td>"))
+  assert.ok(html.indexOf("PSYCHOMOTOR SKILLS") < html.indexOf("AFFECTIVE DOMAIN"))
+  assert.ok(html.includes("KEY TO RATINGS") && html.includes("5. Excellent"))
+  assert.ok(html.includes("Mrs Bello") && html.includes("Head Teacher&apos;s Comment"))
   assert.ok(html.includes("Monday, 11 January 2027"))
-  assert.ok(html.includes("A1: 75–100") && html.includes("F9: 0–74"))
-  assert.ok(!html.includes("Highest") && !html.includes("Lowest"))
+  assert.ok(html.includes("A1 = (Excellent) 75 – 100") && html.includes("F9 = (Fail) 0 – 74"))
+  assert.ok(!/termly|computer-generated|guaranteedsuccess/i.test(html), "no extra text or website name")
+  assert.ok(html.includes("@page { size: A4; margin: 0; }"), "no browser header or footer")
   const both = buildReportCardsHtml([card, reportCardFromBroadsheet(data, data.students[1]!)], "logo.png")
   assert.equal(both.split('<section class="card">').length - 1, 2)
+  assert.ok(both.includes("<span>PASSPORT</span>"), "empty photo box when there is no photo")
 })
 
-test("a report from an API without migration 018 still prints, with blanks", () => {
+test("grade key, CA totals and unsafe photo URLs", () => {
+  assert.deepEqual(gradeKeyLines([{ grade: "E", min_score: 0, remark: "Below Average" }, { grade: "A", min_score: 70, remark: "Excellent" }, { grade: "B", min_score: 60, remark: "Very Good" }]),
+    ["A = (Excellent) 70 – 100", "B = (Very Good) 60 – 69", "E = (Below Average) 0 – 59"])
+  const components = sheet().components
+  assert.equal(caTotal({ 1: 15, 2: 15, 3: 43 }, components), 30)
+  assert.equal(caTotal({ 3: 43 }, components), null)
+  const data = sheet()
+  const card = reportCardFromBroadsheet(data, data.students[0]!, "javascript:alert(1)")
+  assert.ok(!buildReportCardsHtml([card], "logo.png").includes("javascript:"))
+})
+
+test("a report from an API without migrations 018 and 019 still prints, with blanks", () => {
   const data = sheet()
   const report = { ...data, class_size: 2, released_at: null, student: data.students[1]! } as unknown as Parameters<typeof reportCardFromStudentReport>[0]
   delete (report as unknown as Record<string, unknown>).settings
@@ -180,7 +194,18 @@ test("a report from an API without migration 018 still prints, with blanks", () 
   const card = reportCardFromStudentReport(report)
   assert.deepEqual(card.settings, { school_days: null, next_term_begins: null })
   assert.deepEqual(card.rating_traits, [])
+  assert.equal(card.photo, null)
   const html = buildReportCardsHtml([card], "logo.png")
-  assert.ok(html.includes("<strong>Days Absent:</strong> \u2014"))
-  assert.ok(html.includes('class="blank"'), "blank next term line")
+  assert.ok(html.includes("DAYS ABSENT:</span><span class=\"value\"></span>"))
+  assert.ok(html.includes("ADMISSION NO.:</span><span class=\"value\"></span>"))
+  assert.ok(!html.includes("PSYCHOMOTOR SKILLS"))
+})
+
+test("release check warns about missing admission numbers once migration 019 is applied", () => {
+  const data = sheet()
+  data.profiles_ready = true
+  data.students[0]!.admission_no = "GFMS/1"
+  const check = releaseCheck(data)
+  assert.equal(check.missingAdmissionNumbers, 1)
+  assert.ok(releaseWarnings(check).includes("1 student has no admission number (Students → student details)"))
 })

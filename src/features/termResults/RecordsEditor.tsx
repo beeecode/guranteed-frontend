@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Attendance (days present) and 1–5 behaviour / practical skills ratings for one class and
+ * Attendance (days present) and 1–5 psychomotor / affective ratings for one class and
  * term (API migration 018). Written by the class teacher or an administrator; locked once the
  * results are released. Unsaved entries are kept in this browser (localStorage) until saved or
  * discarded, like the comments.
@@ -40,7 +40,7 @@ export function RecordsEditor({ portal, sheet, onSaved, onReleasedConflict, onDi
 }) {
   const traits = useMemo(() => sheet.rating_traits ?? [], [sheet.rating_traits])
   const scale = sheet.rating_scale ?? []
-  const groups = useMemo(() => ([["behaviour", "Behaviour & Attitude"], ["skills", "Practical Skills"]] as const)
+  const groups = useMemo(() => ([["psychomotor", "Psychomotor Skills"], ["affective", "Affective Domain"]] as const)
     .map(([group, label]) => ({ group, label, traits: traits.filter((trait) => trait.group === group) }))
     .filter((entry) => entry.traits.length > 0), [traits])
   const ordered = useMemo(() => groups.flatMap((entry) => entry.traits), [groups])
@@ -141,21 +141,21 @@ export function RecordsEditor({ portal, sheet, onSaved, onReleasedConflict, onDi
   if (!ready) {
     return (
       <Notice tone="info">
-        Attendance and behaviour / skills ratings are not switched on yet: the database update (migration 018) has not been applied.
+        Attendance and psychomotor / affective ratings are not switched on yet: the database update (migration 018) has not been applied.
         {portal === "admin" ? " Apply it in Supabase, then reload this page." : " Ask the administrator to apply it."} Report cards still print, with these sections left blank.
       </Notice>
     )
   }
 
   const cell = "border-b border-[#F0E6DC] px-2 py-1.5"
-  const select = "w-full min-w-[58px] rounded-lg border bg-white px-1.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[#B22234]/30 disabled:bg-gray-50 disabled:text-gray-600"
+  const select = "w-full min-w-[52px] rounded-lg border bg-white px-1.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[#B22234]/30 disabled:bg-gray-50 disabled:text-gray-600"
 
   return (
     <div className="space-y-3">
       <div className="sticky top-[72px] z-10 flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
         <div className="text-sm text-gray-600">
           {!editable ? "Attendance and ratings are locked because the results are released."
-            : "Enter days present and rate each student from 5 (Excellent) to 1 (Needs Improvement)."}
+            : "Enter days present and rate each trait from 5 (excellent) to 1 (no regard), as on the paper report sheet."}
           <span className="ml-2 text-gray-500">School days opened: <strong className="text-gray-800">{schoolDays ?? "not set"}</strong>{schoolDays === null ? (portal === "admin" ? " (set it under Term details)" : " (the administrator sets this)") : null}</span>
           {dirty ? <span className="ml-2 font-semibold text-amber-700">{changes.length} unsaved</span> : null}
         </div>
@@ -220,7 +220,7 @@ export function RecordsEditor({ portal, sheet, onSaved, onReleasedConflict, onDi
                         className={`${select} ${value.ratings[trait.key] ? "border-[#D9C6B2]" : "border-dashed border-[#D9C6B2] text-gray-400"}`}
                       >
                         <option value="">—</option>
-                        {scale.map((level) => <option key={level.value} value={String(level.value)}>{level.value} · {level.label}</option>)}
+                        {scale.map((level) => <option key={level.value} value={String(level.value)} title={level.label}>{level.value}</option>)}
                       </select>
                     </td>
                   ))}
@@ -230,7 +230,7 @@ export function RecordsEditor({ portal, sheet, onSaved, onReleasedConflict, onDi
           </tbody>
         </table>
       </div>
-      <p className="px-1 text-xs text-gray-500">Ratings: {scale.map((level) => `${level.value} ${level.label}`).join(" • ")}</p>
+      <p className="px-1 text-xs text-gray-500">Key to ratings: {scale.map((level) => `${level.value}. ${level.label}`).join(" • ")}</p>
     </div>
   )
 }

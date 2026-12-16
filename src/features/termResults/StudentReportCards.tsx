@@ -1,7 +1,8 @@
 "use client"
 
 /**
- * The student's term report cards (API migrations 017 and 018): the terms the school has released,
+ * The student's term report cards (API migrations 017–019; no positions, client decision
+ * 2026-12-16): the terms the school has released,
  * and the report card of the chosen term (?term=ID) with printing. Only the student's own
  * results and class-level statistics come from the server.
  */
@@ -13,7 +14,7 @@ import { SimplePortalHeader } from "@/components/layout/SimplePortalHeader"
 import { bffClient } from "@/lib/api/bffClient"
 import { errorInfo, type ErrorInfo } from "@/features/scores/ui"
 import { POPUP_BLOCKED_MESSAGE, printReportCards } from "./printReportCards"
-import { averagePercent, daysAbsent, formatScore, formatTermDate, ordinal, reportCardFromStudentReport, termLabel } from "./reportCard"
+import { averagePercent, daysAbsent, formatScore, formatTermDate, reportCardFromStudentReport, termLabel } from "./reportCard"
 import type { StudentReport, StudentReportListItem } from "./types"
 
 const STUDENT_NOT_READY = "Report cards are not available yet. Please check again later."
@@ -137,8 +138,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
     ["Total score", `${formatScore(student.total)}${student.subject_count ? ` / ${student.subject_count * report.max_total}` : ""}`],
     ["Average", averagePercent(student.average, report.max_total)],
     ["Overall grade", `${student.grade ?? "—"}${student.remark ? ` · ${student.remark}` : ""}`],
-    ["Position", `${ordinal(student.position)}${report.class_size ? ` of ${report.class_size}` : ""}`],
-    ["Class average", averagePercent(report.class_average, report.max_total)],
+    ["Number in class", report.class_size ? String(report.class_size) : "—"],
   ]
   const settings = report.settings ?? { school_days: null, next_term_begins: null }
   const traits = report.rating_traits ?? []
@@ -147,7 +147,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
   const label = (value: number | undefined) => (value ? `${value}${scale.find((level) => level.value === value) ? ` · ${scale.find((level) => level.value === value)!.label}` : ""}` : "—")
   const absent = daysAbsent(settings.school_days, student.days_present ?? null)
   const nextTerm = formatTermDate(settings.next_term_begins)
-  const ratingGroups = ([["behaviour", "Behaviour & attitude"], ["skills", "Practical skills"]] as const)
+  const ratingGroups = ([["psychomotor", "Psychomotor skills"], ["affective", "Affective domain"]] as const)
     .map(([group, title]) => ({ group, title, traits: traits.filter((trait) => trait.group === group) }))
     .filter((entry) => entry.traits.length > 0)
 
@@ -159,9 +159,17 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
       </div>
       {printError ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{printError}</p> : null}
       <section className="rounded-3xl bg-white p-5 shadow-sm">
-        <h2 className="font-heading text-lg font-bold text-gray-900">{termLabel(report.term)}</h2>
-        <p className="text-sm text-gray-500">{student.full_name}{student.student_id ? ` · ${student.student_id}` : ""} · {report.class_level.name}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="flex items-start gap-4">
+          {student.photo ? (
+            <img src={student.photo} alt="" className="h-20 w-16 shrink-0 rounded-lg border border-gray-200 object-cover" />
+          ) : null}
+          <div>
+            <h2 className="font-heading text-lg font-bold text-gray-900">{termLabel(report.term)}</h2>
+            <p className="text-sm text-gray-500">{student.full_name} · {report.class_level.name}</p>
+            {student.admission_no ? <p className="text-sm text-gray-500">Admission no. {student.admission_no}</p> : null}
+          </div>
+        </div>
+        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {tiles.map(([label, value]) => (
             <div key={label} className="rounded-2xl bg-[#F9F5F1] px-4 py-3">
               <dt className="text-xs text-gray-500">{label}</dt>
@@ -178,8 +186,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
               {columns.map((column) => <th key={column.id} className="px-3 py-3 text-right">{column.code}<div className="font-normal normal-case text-gray-400">/{column.max_score}</div></th>)}
               <th className="px-3 py-3 text-right">Total<div className="font-normal normal-case text-gray-400">/{report.max_total}</div></th>
               <th className="px-3 py-3 text-center">Grade</th>
-              <th className="px-3 py-3 text-center">Remark</th>
-              <th className="px-3 py-3 text-center">Position</th>
+              <th className="px-3 py-3 text-center">Teacher&apos;s remark</th>
             </tr>
           </thead>
           <tbody>
@@ -192,7 +199,6 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
                   <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatScore(result.total)}{result.complete ? "" : "*"}</td>
                   <td className="px-3 py-3 text-center font-semibold text-[#8B0000]">{result.grade ?? "—"}</td>
                   <td className="px-3 py-3 text-center text-gray-600">{result.remark ?? "—"}</td>
-                  <td className="px-3 py-3 text-center">{ordinal(result.position)}</td>
                 </tr>
               )
             })}
@@ -215,7 +221,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
         <section className="grid gap-4 md:grid-cols-2">
           {ratingGroups.map((entry) => (
             <div key={entry.group} className="overflow-hidden rounded-3xl bg-white shadow-sm">
-              <h3 className="bg-[#8B0000] px-5 py-2.5 text-sm font-semibold text-white">{entry.title}</h3>
+              <h3 className="bg-[#0B2A6F] px-5 py-2.5 text-sm font-semibold text-white">{entry.title}</h3>
               <table className="w-full text-sm">
                 <tbody>
                   {entry.traits.map((trait) => (
@@ -231,7 +237,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
         </section>
       ) : null}
       <section className="grid gap-4 md:grid-cols-2">
-        {([["Class teacher's comment", student.class_teacher_comment, report.class_teacher?.full_name], ["Principal's comment", student.principal_comment, null]] as const).map(([label, text, by]) => (
+        {([["Class teacher's comment", student.class_teacher_comment, report.class_teacher?.full_name], ["Head teacher's comment", student.principal_comment, null]] as const).map(([label, text, by]) => (
           <div key={label} className="rounded-3xl bg-white p-5 shadow-sm">
             <h3 className="text-sm font-semibold text-gray-900">{label}{by ? <span className="ml-1 font-normal text-gray-400">({by})</span> : null}</h3>
             <p className="mt-2 text-sm leading-6 text-gray-700">{text || <span className="text-gray-400">No comment.</span>}</p>

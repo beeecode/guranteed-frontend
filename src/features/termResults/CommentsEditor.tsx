@@ -134,8 +134,8 @@ export function CommentsEditor({ portal, sheet, onSaved, onReleasedConflict, onD
       <div className="sticky top-[72px] z-10 flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-gray-600">
           {!editable ? "Comments are locked because the results are released."
-            : portal === "admin" ? "Write the class teacher's and the principal's comment for each student."
-              : "Write your comment for each student. The principal's comment is added by the administrator."}
+            : portal === "admin" ? "Write the class teacher's and the head teacher's comment for each student."
+              : "Write your comment for each student. The head teacher's comment is added by the administrator."}
           {dirty ? <span className="ml-2 font-semibold text-amber-700">{changes.length} unsaved</span> : null}
         </p>
         {editable ? (
@@ -169,12 +169,12 @@ export function CommentsEditor({ portal, sheet, onSaved, onReleasedConflict, onD
                 </label>
                 {portal === "admin" ? (
                   <label className="block">
-                    <span className="mb-1 flex items-center justify-between text-xs font-medium text-gray-700">Principal&apos;s comment {editable ? counter(value.principal_comment ?? "") : null}</span>
+                    <span className="mb-1 flex items-center justify-between text-xs font-medium text-gray-700">Head teacher&apos;s comment {editable ? counter(value.principal_comment ?? "") : null}</span>
                     <textarea rows={2} value={value.principal_comment ?? ""} disabled={!editable || saving} onChange={(event) => update(student.id, "principal_comment", event.target.value)} placeholder={editable ? "e.g. Excellent result. Keep it up." : "No comment."} className={`${area} ${bad ? "border-red-300" : "border-[#D9C6B2]"}`} />
                   </label>
                 ) : student.principal_comment ? (
                   <div>
-                    <span className="mb-1 block text-xs font-medium text-gray-700">Principal&apos;s comment</span>
+                    <span className="mb-1 block text-xs font-medium text-gray-700">Head teacher&apos;s comment</span>
                     <p className="rounded-xl bg-[#F9F5F1] px-3 py-2 text-sm leading-6 text-gray-700">{student.principal_comment}</p>
                   </div>
                 ) : null}

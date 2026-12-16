@@ -2,7 +2,7 @@
 
 /**
  * Academic Settings panels for term report cards (API migration 017): the grade scale
- * (WAEC A1–F9 by default) and the class teacher of each class.
+ * (the school's A–E since migration 019) and the class teacher of each class.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -13,10 +13,10 @@ import { RESULTS_NOT_READY, RESULTS_NOT_READY_TITLE } from "./messages"
 import type { ClassTeacherRow, GradeBand } from "./types"
 
 interface DraftBand { key: string; grade: string; min: string; remark: string }
-const WAEC: GradeBand[] = [
-  { grade: "A1", min_score: 75, remark: "Excellent" }, { grade: "B2", min_score: 70, remark: "Very Good" }, { grade: "B3", min_score: 65, remark: "Good" },
-  { grade: "C4", min_score: 60, remark: "Credit" }, { grade: "C5", min_score: 55, remark: "Credit" }, { grade: "C6", min_score: 50, remark: "Credit" },
-  { grade: "D7", min_score: 45, remark: "Pass" }, { grade: "E8", min_score: 40, remark: "Pass" }, { grade: "F9", min_score: 0, remark: "Fail" },
+// The school's grading (client decision 2026-12-16), as on its paper Report Sheet.
+const SCHOOL_SCALE: GradeBand[] = [
+  { grade: "A", min_score: 70, remark: "Excellent" }, { grade: "B", min_score: 60, remark: "Very Good" }, { grade: "C", min_score: 50, remark: "Good" },
+  { grade: "D", min_score: 40, remark: "Average" }, { grade: "E", min_score: 0, remark: "Below Average" },
 ]
 const toDraft = (bands: GradeBand[]): DraftBand[] => [...bands].sort((a, b) => b.min_score - a.min_score).map((band, index) => ({ key: `${band.grade}-${index}`, grade: band.grade, min: String(band.min_score), remark: band.remark }))
 const comparable = (rows: DraftBand[]) => JSON.stringify(rows.map(({ grade, min, remark }) => [grade.trim().toUpperCase(), Number(min), remark.trim()]))
@@ -86,7 +86,7 @@ export function GradeScalePanel() {
           </div>
           {rows.map((row) => (
             <div key={row.key} className="grid grid-cols-[1fr_1fr_40px] gap-3 sm:grid-cols-[100px_120px_1fr_40px] sm:items-center">
-              <input aria-label="Grade" value={row.grade} onChange={(event) => update(row.key, { grade: event.target.value.toUpperCase().replace(/[^A-Z0-9+-]/g, "").slice(0, 4) })} placeholder="A1" className={`${input} font-mono`} />
+              <input aria-label="Grade" value={row.grade} onChange={(event) => update(row.key, { grade: event.target.value.toUpperCase().replace(/[^A-Z0-9+-]/g, "").slice(0, 4) })} placeholder="A" className={`${input} font-mono`} />
               <input aria-label="Minimum score" inputMode="decimal" value={row.min} onChange={(event) => update(row.key, { min: event.target.value.replace(/[^0-9.]/g, "").slice(0, 6) })} placeholder="75" className={`${input} tabular-nums`} />
               <button type="button" onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))} disabled={rows.length <= 1} aria-label="Remove band" className="justify-self-start rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 sm:order-last"><Trash2 className="h-4 w-4" /></button>
               <input aria-label="Remark" value={row.remark} onChange={(event) => update(row.key, { remark: event.target.value.slice(0, 30) })} placeholder="Excellent" className={`${input} col-span-3 sm:col-span-1`} />
@@ -95,7 +95,7 @@ export function GradeScalePanel() {
           <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setRows((current) => [...current, { key: `new-${Date.now()}`, grade: "", min: "", remark: "" }])} disabled={rows.length >= 15} className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#D9C6B2] px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 disabled:opacity-50"><Plus className="h-4 w-4" /> Add band</button>
-              <button type="button" onClick={() => { if (window.confirm("Replace the bands on screen with the WAEC scale (A1–F9)? Nothing is saved until you press Save.")) setRows(toDraft(WAEC)) }} className="rounded-xl px-3 py-2 text-sm font-medium text-[#B22234] hover:underline">Use WAEC A1–F9</button>
+              <button type="button" onClick={() => { if (window.confirm("Replace the bands on screen with the school grading (A 70–100, B 60–69, C 50–59, D 40–49, E 0–39)? Nothing is saved until you press Save.")) setRows(toDraft(SCHOOL_SCALE)) }} className="rounded-xl px-3 py-2 text-sm font-medium text-[#B22234] hover:underline">Use school grading (A–E)</button>
             </div>
             <div className="flex gap-2">
               <button type="button" onClick={() => { setRows(toDraft(saved)); setNotice(null) }} disabled={!dirty || saving} className="rounded-xl border-2 border-[#D9C6B2] px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 disabled:opacity-50">Undo</button>

@@ -9,7 +9,7 @@ import { bffClient } from "@/lib/api/bffClient"
 import { EmptyPanel, ErrorPanel, Notice, SheetSkeleton, errorInfo, type ErrorInfo } from "@/features/scores/ui"
 import { BroadsheetTable } from "./BroadsheetTable"
 import { CommentsEditor } from "./CommentsEditor"
-import { POPUP_BLOCKED_MESSAGE, printReportCards } from "./printReportCards"
+import { POPUP_BLOCKED_MESSAGE, printReportCards, printReportCardsAfter } from "./printReportCards"
 import { RecordsEditor } from "./RecordsEditor"
 import { ReleaseDialog } from "./ReleaseDialog"
 import { TermDetailsPanel } from "./TermDetailsPanel"
@@ -55,7 +55,20 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
 
   const print = (students: ReportStudent[], title: string) => {
     if (dirty && !window.confirm("You have unsaved changes. Report cards print with what is saved only. Print anyway?")) return
-    if (!printReportCards(students.map((student) => reportCardFromBroadsheet(sheet, student)), title)) setNotice({ tone: "error", text: POPUP_BLOCKED_MESSAGE })
+    if (!sheet.profiles_ready) {
+      if (!printReportCards(students.map((student) => reportCardFromBroadsheet(sheet, student)), title)) setNotice({ tone: "error", text: POPUP_BLOCKED_MESSAGE })
+      return
+    }
+    // Migration 019: passport photos are loaded for printing only (they are not in the broadsheet).
+    void printReportCardsAfter(async () => {
+      let photos: Record<string, string> = {}
+      try {
+        photos = (await bffClient.action<{ photos: Record<string, string> }>("results-photos", { params: { term_id: termId, class_level_id: classLevelId } })).photos ?? {}
+      } catch (reason) {
+        setNotice({ tone: "error", text: `${errorInfo(reason, "The passport photos could not be loaded.", RESULTS_NOT_READY).message} The report sheets were opened without photos.` })
+      }
+      return students.map((student) => reportCardFromBroadsheet(sheet, student, photos[student.id] ?? null))
+    }, title).then((opened) => { if (!opened) setNotice({ tone: "error", text: POPUP_BLOCKED_MESSAGE }) })
   }
   const printTitle = `${sheet.class_level.name} ${termLabel(sheet.term)} report cards`
 
