@@ -70,7 +70,7 @@ export const testimonials = [
   {
     name: "Mrs. Adaeze Okafor",
     role: "Parent — Primary 5",
-    text: "Guaranteed Future Model Schools transformed my daughter's love of learning. The teachers are exceptional and the environment is so nurturing. Best decision we ever made.",
+    text: "Guaranteed Future Model School transformed my daughter's love of learning. The teachers are exceptional and the environment is so nurturing. Best decision we ever made.",
   },
   {
     name: "Mr. Emeka Nwachukwu",

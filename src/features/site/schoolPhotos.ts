@@ -12,7 +12,7 @@ export interface SchoolPhoto {
 }
 
 export const SCHOOL_PHOTOS = {
-  frontOfSchool: { src: "/images/school/students-front-of-school.jpg", alt: "Guaranteed Future Model Schools students gathered in front of the school building", title: "Our school family", category: "Our School", orientation: "landscape" },
+  frontOfSchool: { src: "/images/school/students-front-of-school.jpg", alt: "Guaranteed Future Model School students gathered in front of the school building", title: "Our school family", category: "Our School", orientation: "landscape" },
   frontOfSchool2: { src: "/images/school/students-front-of-school-2.jpg", alt: "Students in uniform in front of the school's welcome sign", title: "Welcome to GFMS", category: "Our School", orientation: "landscape" },
   seniorStudents: { src: "/images/school/senior-students.jpg", alt: "Senior students in school uniform in the courtyard", title: "Senior students", category: "Students", orientation: "landscape" },
   seniorStudents2: { src: "/images/school/senior-students-2.jpg", alt: "A group of senior students in uniform", title: "Proud in uniform", category: "Students", orientation: "landscape" },

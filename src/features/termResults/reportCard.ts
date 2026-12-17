@@ -29,7 +29,7 @@ export interface ReportCard {
   photo: string | null
 }
 
-export const SCHOOL_NAME = "Guaranteed Future Model Schools"
+export const SCHOOL_NAME = "Guaranteed Future Model School"
 export const SCHOOL_ADDRESS = "Similoluwa, Ado-Ekiti, Ekiti State"
 export const SCHOOL_PHONES = "08060715577, 09081212232"
 export const SCHOOL_MOTTO = "GFMS… Ever to Lead"

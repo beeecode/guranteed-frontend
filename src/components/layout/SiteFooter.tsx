@@ -29,7 +29,7 @@ export function SiteFooter() {
                   Guaranteed Future
                 </div>
                 <div className="font-display font-bold text-[#5C1010] text-lg leading-tight">
-                  Model Schools
+                  Model School
                 </div>
                 <div className="text-[#B8967A] text-[10px] tracking-widest uppercase mt-1 font-medium">
                   GFMS... Ever To Lead
@@ -96,7 +96,7 @@ export function SiteFooter() {
           style={{ borderTop: "1px solid rgba(28,10,4,0.08)" }}
         >
           <p className="text-xs font-medium" style={{ color: "#B8967A" }}>
-            © 2026 Guaranteed Future Model Schools. All Rights Reserved.
+            © 2026 Guaranteed Future Model School. All Rights Reserved.
           </p>
           <div className="flex gap-6">
             <a

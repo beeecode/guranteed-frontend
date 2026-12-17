@@ -25,7 +25,7 @@ export interface ResultSheet {
   scope: string
 }
 
-const SCHOOL_NAME = "Guaranteed Future Model Schools"
+const SCHOOL_NAME = "Guaranteed Future Model School"
 
 const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] as string))
 const dateText = (value?: string | null) => (value ? new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—")

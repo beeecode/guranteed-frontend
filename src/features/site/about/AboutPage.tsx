@@ -6,7 +6,7 @@ const timeline = [
   {
     year: "2004",
     event:
-      "Guaranteed Future Model Schools founded with 45 students and 8 passionate staff.",
+      "Guaranteed Future Model School founded with 45 students and 8 passionate staff.",
   },
   {
     year: "2008",

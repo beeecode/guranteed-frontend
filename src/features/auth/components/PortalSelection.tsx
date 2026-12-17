@@ -236,7 +236,7 @@ export function PortalSelection() {
           className="text-xs font-medium uppercase tracking-widest"
           style={{ color: "#B8967A" }}
         >
-          © 2026 Guaranteed Future Model Schools · Computer-Based Testing System
+          © 2026 Guaranteed Future Model School · Computer-Based Testing System
         </p>
       </footer>
     </div>

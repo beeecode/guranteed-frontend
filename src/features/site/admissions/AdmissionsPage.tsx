@@ -35,7 +35,7 @@ export function AdmissionsPage() {
         title="Admissions"
         highlight="2026."
         waveWidth={200}
-        description="Begin your child's journey at Guaranteed Future Model Schools. We can't wait to meet your family."
+        description="Begin your child's journey at Guaranteed Future Model School. We can't wait to meet your family."
       >
         <div className="flex items-center gap-3 mb-6">
           <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
