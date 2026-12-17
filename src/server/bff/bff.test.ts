@@ -536,7 +536,7 @@ test("term report cards: pages per portal, staff broadsheet actions, admin-only 
   assert.deepEqual(protectPath("/admin/term-results", "integration", session("teacher")), { action: "redirect", destination: "/teacher/dashboard" })
   assert.deepEqual(protectPath("/student/report-cards", "integration", null), { action: "redirect", destination: "/student/login" })
 
-  for (const action of ["results-context", "results-broadsheet", "results-comments-save", "results-records-save", "results-photos"]) {
+  for (const action of ["results-context", "results-broadsheet", "results-comments-save", "results-records-save", "results-photos", "results-subject-order-save"]) {
     const role = resolveAction(action, { payload: {} }).role
     assert.equal(roleAllowed("teacher", role), true, action)
     assert.equal(roleAllowed("admin", role), true, action)
@@ -553,6 +553,7 @@ test("term report cards: pages per portal, staff broadsheet actions, admin-only 
   assert.equal(resolveAction("admin-term-results-release", { payload: { released: true } }).method, "PUT")
   assert.deepEqual([resolveAction("results-records-save", { payload: {} }).method, resolveAction("results-records-save", { payload: {} }).path], ["PUT", "/api/results/records"])
   assert.equal(resolveAction("results-photos", { params: { term_id: 4, class_level_id: 3, student_id: "x" } }).path, "/api/results/photos?term_id=4&class_level_id=3")
+  assert.deepEqual([resolveAction("results-subject-order-save", { payload: { class_level_id: 3, subject_ids: [5, 4] } }).method, resolveAction("results-subject-order-save", { payload: {} }).path], ["PUT", "/api/results/subject-order"])
   assert.equal(resolveAction("admin-student-report-profile-save", { params: { studentId: "7c1e6a0e-3c5b-4f53-9a0e-2f4b1d6c9a10" }, payload: {} }).path, "/api/admin/students/7c1e6a0e-3c5b-4f53-9a0e-2f4b1d6c9a10/report-profile")
   assert.throws(() => resolveAction("admin-student-report-profile", { params: { studentId: "../../x" } }), /invalid/)
   assert.deepEqual([resolveAction("admin-term-results-settings", { payload: {} }).method, resolveAction("admin-term-results-settings", { payload: {} }).path], ["PUT", "/api/admin/term-results/settings"])

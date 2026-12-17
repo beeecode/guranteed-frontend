@@ -128,6 +128,7 @@ export function resolveAction(action: string, input: { params?: Record<string, u
     "results-broadsheet": () => ({ role: STAFF, method: "GET", path: withQuery("/api/results/broadsheet", p, ["term_id", "class_level_id"]) }),
     "results-comments-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/comments", body }),
     "results-records-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/records", body }),
+    "results-subject-order-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/subject-order", body }),
     "results-photos": () => ({ role: STAFF, method: "GET", path: withQuery("/api/results/photos", p, ["term_id", "class_level_id"]) }),
     "admin-term-results-settings": () => ({ role: "admin", method: "PUT", path: "/api/admin/term-results/settings", body }),
     "admin-grade-scale": () => ({ role: "admin", method: "GET", path: "/api/admin/academic/grade-scale" }),

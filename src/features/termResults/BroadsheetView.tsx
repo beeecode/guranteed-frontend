@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { ClipboardCheck, ClipboardPen, Eye, EyeOff, LoaderCircle, Lock, MessageSquareText, Printer, Table2 } from "lucide-react"
+import { ArrowUpDown, ClipboardCheck, ClipboardPen, Eye, EyeOff, LoaderCircle, Lock, MessageSquareText, Printer, Table2 } from "lucide-react"
 import { bffClient } from "@/lib/api/bffClient"
 import { EmptyPanel, ErrorPanel, Notice, SheetSkeleton, errorInfo, type ErrorInfo } from "@/features/scores/ui"
 import { BroadsheetTable } from "./BroadsheetTable"
@@ -12,6 +12,7 @@ import { CommentsEditor } from "./CommentsEditor"
 import { POPUP_BLOCKED_MESSAGE, printReportCards, printReportCardsAfter } from "./printReportCards"
 import { RecordsEditor } from "./RecordsEditor"
 import { ReleaseDialog } from "./ReleaseDialog"
+import { SubjectOrderDialog } from "./SubjectOrderDialog"
 import { TermDetailsPanel } from "./TermDetailsPanel"
 import { formatScore, releaseCheck, reportCardFromBroadsheet, studentsWithResults, termLabel } from "./reportCard"
 import { RESULTS_NOT_READY, RESULTS_NOT_READY_TITLE } from "./messages"
@@ -26,6 +27,7 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
   const [notice, setNotice] = useState<{ tone: "error" | "success" | "info"; text: string } | null>(null)
   const [releaseOpen, setReleaseOpen] = useState(false)
   const [releasing, setReleasing] = useState(false)
+  const [orderOpen, setOrderOpen] = useState(false)
   const [commentsDirty, setCommentsDirty] = useState(false)
   const [recordsDirty, setRecordsDirty] = useState(false)
   const dirty = commentsDirty || recordsDirty
@@ -104,6 +106,11 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            {sheet.subject_order_ready && sheet.subjects.length > 1 ? (
+              <button type="button" onClick={() => setOrderOpen(true)} className="inline-flex items-center gap-2 rounded-xl border-2 border-[#D9C6B2] px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400">
+                <ArrowUpDown className="h-4 w-4" /> Arrange subjects
+              </button>
+            ) : null}
             <button type="button" onClick={() => print(withResults, printTitle)} disabled={withResults.length === 0} className="inline-flex items-center gap-2 rounded-xl border-2 border-[#D9C6B2] px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 disabled:opacity-50">
               <Printer className="h-4 w-4" /> Print all report cards
             </button>
@@ -177,6 +184,20 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
         </>
       )}
 
+      {orderOpen ? (
+        <SubjectOrderDialog
+          sheet={sheet}
+          termId={termId}
+          classLevelId={classLevelId}
+          onCancel={() => setOrderOpen(false)}
+          onSaved={(subjects) => {
+            // Only the order changes; unsaved comments, attendance and ratings are untouched.
+            setSheet((current) => (current ? { ...current, subjects } : current))
+            setOrderOpen(false)
+            setNotice({ tone: "success", text: `Subject order saved for ${sheet.class_level.name}. The broadsheet, report sheets and students' reports now use it, for every term.` })
+          }}
+        />
+      ) : null}
       {releaseOpen ? <ReleaseDialog sheet={sheet} check={releaseCheck(sheet)} busy={releasing} onCancel={() => setReleaseOpen(false)} onConfirm={() => void setRelease(true)} /> : null}
     </div>
   )

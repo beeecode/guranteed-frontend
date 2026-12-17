@@ -81,6 +81,8 @@ export interface Broadsheet {
   rating_scale: RatingLevel[]
   /** false until migration 019 is applied (no admission numbers or photos yet). */
   profiles_ready?: boolean
+  /** false until migration 020 is applied (subjects stay A–Z and cannot be arranged). */
+  subject_order_ready?: boolean
 }
 
 export interface StudentReportListItem {
