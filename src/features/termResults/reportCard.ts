@@ -18,7 +18,6 @@ export interface ReportCard {
   max_total: number
   /** Subjects the student has a result in, with class statistics. */
   subjects: SubjectStat[]
-  class_size: number
   class_average: number | null
   class_teacher: PersonRef | null
   settings: ReportSettings
@@ -81,7 +80,6 @@ export function reportCardFromBroadsheet(sheet: Broadsheet, student: ReportStude
     grade_scale: sheet.grade_scale,
     max_total: sheet.max_total,
     subjects: sheet.subjects.filter((subject) => student.subjects[subject.id]),
-    class_size: sheet.ranked_count,
     class_average: sheet.class_average,
     class_teacher: sheet.class_teacher,
     settings: sheet.settings ?? NO_SETTINGS,
@@ -100,7 +98,6 @@ export function reportCardFromStudentReport(report: StudentReport): ReportCard {
     grade_scale: report.grade_scale,
     max_total: report.max_total,
     subjects: report.subjects.filter((subject) => report.student.subjects[subject.id]),
-    class_size: report.class_size,
     class_average: report.class_average,
     class_teacher: report.class_teacher,
     settings: report.settings ?? NO_SETTINGS,
@@ -324,7 +321,7 @@ function cardHtml(card: ReportCard, logoUrl: string) {
 <h2>REPORT SHEET</h2>
 <div class="details">
   <div class="line">${field("NAME OF STUDENT:", `<strong>${escapeHtml(student.full_name.toUpperCase())}</strong>`, true)}${field("CLASS:", value(card.class_level.name.toUpperCase()))}</div>
-  <div class="line">${field("ADMISSION NO.:", value(student.admission_no))}${field("NUMBER IN CLASS:", value(card.class_size || null))}${field("TERM:", value(card.term.name.replace(/\s*term$/i, "").toUpperCase()))}${field("SESSION:", value(card.term.session_name))}</div>
+  <div class="line">${field("ADMISSION NO.:", value(student.admission_no))}${field("TERM:", value(card.term.name.replace(/\s*term$/i, "").toUpperCase()))}${field("SESSION:", value(card.term.session_name))}</div>
   <div class="line">${field("TOTAL MARKS OBTAINABLE:", value(possible || null))}${field("TOTAL MARKS OBTAINED:", escapeHtml(formatScore(student.total)))}${field("AVERAGE:", escapeHtml(percent))}</div>
   <div class="line">${field("SCHOOL DAYS OPENED:", value(settings.school_days))}${field("DAYS PRESENT:", value(student.days_present))}${field("DAYS ABSENT:", value(absent))}</div>
 </div>
@@ -369,7 +366,8 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   header { display: flex; align-items: center; gap: 10px; }
   header .logo { width: 27mm; height: 27mm; object-fit: contain; }
   .heading { flex: 1; text-align: center; }
-  h1 { margin: 0; font-family: "Arial Black", "Arial Bold", Arial, sans-serif; font-size: 24px; line-height: 1.05; color: #0b2a6f; letter-spacing: .01em; }
+  /* Client 2026-12-17: the school name stays on one line. */
+  h1 { margin: 0; font-family: "Arial Black", "Arial Bold", Arial, sans-serif; font-size: 21px; line-height: 1.05; color: #0b2a6f; letter-spacing: 0; white-space: nowrap; }
   .address, .phones { font-weight: 700; font-size: 12px; margin-top: 2px; }
   .motto { display: inline-block; margin-top: 3px; padding: 1px 10px; border-radius: 10px; background: #0b2a6f; color: #fff; font-size: 10px; font-weight: 700; font-style: italic; }
   .photo { width: 26mm; height: 31mm; border: 1.5px solid #0b2a6f; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 9px; font-weight: 700; overflow: hidden; }

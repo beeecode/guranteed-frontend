@@ -138,7 +138,6 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
     ["Total score", `${formatScore(student.total)}${student.subject_count ? ` / ${student.subject_count * report.max_total}` : ""}`],
     ["Average", averagePercent(student.average, report.max_total)],
     ["Overall grade", `${student.grade ?? "—"}${student.remark ? ` · ${student.remark}` : ""}`],
-    ["Number in class", report.class_size ? String(report.class_size) : "—"],
   ]
   const settings = report.settings ?? { school_days: null, next_term_begins: null }
   const traits = report.rating_traits ?? []
@@ -169,7 +168,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
             {student.admission_no ? <p className="text-sm text-gray-500">Admission no. {student.admission_no}</p> : null}
           </div>
         </div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {tiles.map(([label, value]) => (
             <div key={label} className="rounded-2xl bg-[#F9F5F1] px-4 py-3">
               <dt className="text-xs text-gray-500">{label}</dt>
