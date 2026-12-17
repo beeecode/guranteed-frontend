@@ -145,7 +145,7 @@ export function HeroSection() {
           {/* ── Copy side ── */}
           <div className="order-1 lg:order-2">
             <PlayfulBadge>
-              Welcome to Guaranteed Future Model Schools
+              Welcome to Guaranteed Future Model School
             </PlayfulBadge>
 
             <h1

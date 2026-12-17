@@ -22,7 +22,7 @@ export function AdminLogin() {
           </div>
           <div>
             <div className="font-heading font-600 text-white text-base">
-              Guaranteed Future Model Schools
+              Guaranteed Future Model School
             </div>
             <div className="text-xs text-white/60">Admin Portal</div>
           </div>
@@ -68,7 +68,7 @@ export function AdminLogin() {
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
             <div className="font-heading font-600 text-[#8B0000]">
-              Guaranteed Future Model Schools
+              Guaranteed Future Model School
             </div>
           </div>
 

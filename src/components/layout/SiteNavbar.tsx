@@ -57,7 +57,7 @@ export function SiteNavbar() {
                 Guaranteed Future
               </div>
               <div className="text-[#7A5C3A] text-[10px] tracking-widest uppercase font-medium">
-                Model Schools
+                Model School
               </div>
             </div>
           </Link>

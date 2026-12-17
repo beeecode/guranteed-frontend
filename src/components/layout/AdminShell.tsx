@@ -136,7 +136,7 @@ export function AdminShell({ children, title, subtitle }: AdminShellProps) {
           </div>
           <div>
             <div className="font-heading font-600 text-white text-sm">
-              Guaranteed Future Model Schools
+              Guaranteed Future Model School
             </div>
             <div className="text-xs text-white/50">Admin Dashboard</div>
           </div>

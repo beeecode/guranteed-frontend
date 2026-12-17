@@ -45,7 +45,7 @@ export function TeacherShell({ children, title, subtitle }: { children: React.Re
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20"><GraduationCap className="h-5 w-5 text-white" /></div>
           <div>
-            <div className="font-heading text-sm font-semibold text-white">Guaranteed Future Model Schools</div>
+            <div className="font-heading text-sm font-semibold text-white">Guaranteed Future Model School</div>
             <div className="text-xs text-white/50">Teacher Portal</div>
           </div>
         </div>

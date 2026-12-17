@@ -9,7 +9,7 @@ export function GalleryPage() {
         title="School"
         highlight="Gallery."
         waveWidth={180}
-        description="A window into the vibrant, creative life of Guaranteed Future Model Schools."
+        description="A window into the vibrant, creative life of Guaranteed Future Model School."
       />
 
       <GalleryBrowser />

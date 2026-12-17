@@ -79,7 +79,7 @@ export function PortalLogin({
             <Logo className="w-12 h-12 object-contain flex-shrink-0" />
             <div>
               <div className="font-playful font-bold text-white text-base leading-tight">
-                Guaranteed Future Model Schools
+                Guaranteed Future Model School
               </div>
               <div className="text-white/55 text-xs font-playful">
                 {copy.portalName}
@@ -169,7 +169,7 @@ export function PortalLogin({
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <Logo className="w-11 h-11 object-contain" />
             <div className="font-playful font-bold text-[#8B0000] text-sm leading-tight">
-              Guaranteed Future Model Schools
+              Guaranteed Future Model School
             </div>
           </div>
 
