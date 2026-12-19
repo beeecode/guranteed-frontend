@@ -340,9 +340,11 @@ ${anyIncomplete ? '<p class="note">* Not every score was recorded for this subje
 <div class="summary">
   <div class="row"><span class="label">Overall Percentage:</span><span class="fill">${escapeHtml(percent)}</span><span class="label">Overall Grade:</span><span class="fill">${value(student.grade, DASH)}${student.remark ? ` (${escapeHtml(student.remark)})` : ""}</span></div>
   <div class="row"><span class="label">Class Teacher&apos;s Comment:</span><span class="fill comment">${value(student.class_teacher_comment)}</span></div>
-  <div class="row sign"><span class="name">${card.class_teacher ? escapeHtml(card.class_teacher.full_name) : ""}</span><span class="label">Signature:</span><span class="fill short"></span></div>
   <div class="row"><span class="label">Head Teacher&apos;s Comment:</span><span class="fill comment">${value(student.principal_comment)}</span></div>
-  <div class="row sign"><span class="name"></span><span class="label">Signature:</span><span class="fill short"></span></div>
+  <div class="signatures">
+    <div class="signature"><span class="label">Class Teacher&apos;s Signature:</span><span class="line">${card.class_teacher ? `<span class="who">${escapeHtml(card.class_teacher.full_name)}</span>` : ""}</span></div>
+    <div class="signature"><span class="label">Head Teacher&apos;s Signature:</span><span class="line"></span></div>
+  </div>
   <div class="row"><span class="label">Next Term Begins:</span><span class="fill">${nextTerm ? escapeHtml(nextTerm) : ""}</span><span class="label">School Stamp:</span><span class="fill stamp"></span></div>
 </div>
 <div class="bar bottom"></div>
@@ -406,10 +408,12 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .summary .row { display: flex; align-items: flex-end; gap: 6px; margin: 4px 0; }
   .summary .label { font-weight: 700; white-space: nowrap; font-size: 10.5px; }
   .summary .fill { flex: 1; border-bottom: 1px dotted #0f172a; min-height: 14px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 11px; padding: 0 4px; }
-  .summary .fill.short { flex: 0 0 45mm; }
   .summary .fill.stamp { flex: 0 0 40mm; min-height: 22px; }
-  .summary .sign { justify-content: flex-end; }
-  .summary .sign .name { flex: 1; text-align: right; font-size: 9px; color: #334155; }
+  /* Client 2026-12-19: both signatures side by side on a line of their own. */
+  .summary .signatures { display: flex; gap: 10mm; margin: 8px 0 12px; }
+  .summary .signature { flex: 1; display: flex; align-items: flex-end; gap: 6px; }
+  .summary .signature .line { position: relative; flex: 1; min-height: 26px; border-bottom: 1px dotted #0f172a; }
+  .summary .signature .who { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 8.5px; color: #334155; white-space: nowrap; }
 </style></head><body>
 ${cards.map((card) => cardHtml(card, logoUrl)).join("\n")}
 <script>window.addEventListener("load", function () { setTimeout(function () { window.print() }, 300) })</script>
