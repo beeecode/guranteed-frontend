@@ -191,7 +191,7 @@ function TeacherSignatureModal({ teacher, onClose }: { teacher: Teacher; onClose
   return (
     <SignatureModal
       title={`${teacher.full_name}'s signature`}
-      description="Printed on the report sheets of the class this teacher is class teacher of. Teachers can also upload their own signature from the teacher portal (My signature)."
+      description="Printed on the report sheets of the class this teacher is class teacher of. Draw it below with a finger, stylus, or mouse. Teachers can also draw their own from the teacher portal."
       name={`${teacher.full_name}'s signature`}
       load={load}
       save={save}

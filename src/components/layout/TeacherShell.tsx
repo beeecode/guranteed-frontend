@@ -98,7 +98,7 @@ export function TeacherShell({ children, title, subtitle }: { children: React.Re
       {signatureOpen ? (
         <SignatureModal
           title="My signature"
-          description="Printed on the report sheets of the class you are class teacher of, including the copies students print at home."
+          description="Draw your signature below with a finger, stylus, or mouse. It is printed on the report sheets of the class you are class teacher of, including copies students print at home."
           name="your signature"
           load={loadSignature}
           save={saveSignature}
