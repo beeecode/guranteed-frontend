@@ -419,10 +419,12 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .summary .fill { flex: 1; border-bottom: 1px dotted #0f172a; min-height: 14px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 11px; padding: 0 4px; }
   .summary .fill.stamp { flex: 0 0 40mm; min-height: 22px; }
   /* Client 2026-12-19: both signatures side by side on a line of their own. */
-  .summary .signatures { display: flex; gap: 10mm; margin: 12px 0 12px; }
-  .summary .signature { flex: 1; display: flex; align-items: flex-end; gap: 6px; }
-  .summary .signature .line { position: relative; flex: 1; min-height: 30px; border-bottom: 1px dotted #0f172a; }
-  .summary .signature .sign-image { position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%); max-width: 100%; max-height: 12mm; object-fit: contain; }
+  .summary .signatures { display: flex; gap: 10mm; margin: 8px 0 10px; }
+  .summary .signature { flex: 1; display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
+  .summary .signature .line { position: relative; flex: 1; height: 10mm; min-width: 0; border-bottom: 1px dotted #0f172a; }
+  /* Drawn signatures are normalised to 3:1. Reserve the same shape in print so they cannot
+     collapse into a narrow mark or spill over the label and teacher name. */
+  .summary .signature .sign-image { position: absolute; inset: 0 2mm 1px; width: calc(100% - 4mm); height: calc(100% - 1px); object-fit: contain; object-position: center bottom; }
   .summary .fill.stamp.has-image { position: relative; min-height: 20mm; border-bottom: 0; }
   .summary .fill.stamp .stamp-image { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
   .summary .signature .who { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 8.5px; color: #334155; white-space: nowrap; }
