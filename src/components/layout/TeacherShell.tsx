@@ -2,12 +2,14 @@
 
 /** Sidebar + top bar frame for the teacher portal (score entry and class results). */
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ClipboardPen, FileSpreadsheet, GraduationCap, KeyRound, LayoutDashboard, LogOut, Menu } from "lucide-react"
+import { ClipboardPen, FileSpreadsheet, GraduationCap, KeyRound, LayoutDashboard, LogOut, Menu, PenLine } from "lucide-react"
 import { bffClient } from "@/lib/api/bffClient"
 import { ChangePasswordModal } from "@/features/teacher/ChangePasswordModal"
+import { SignatureModal } from "@/features/termResults/Signatures"
+import type { SignatureInfo } from "@/features/termResults/types"
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/teacher/dashboard" },
@@ -19,6 +21,10 @@ const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 
 export function TeacherShell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle?: string }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const [signatureOpen, setSignatureOpen] = useState(false)
+  // Migration 021: the teacher's own signature on their class's report sheets.
+  const loadSignature = useCallback(async () => (await bffClient.action<{ signature: SignatureInfo }>("results-my-signature")).signature, [])
+  const saveSignature = useCallback(async (image: string | null) => (await bffClient.action<{ signature: SignatureInfo }>("results-my-signature-save", { payload: { image } })).signature, [])
   const [name, setName] = useState("")
   const pathname = usePathname()
   const router = useRouter()
@@ -64,6 +70,9 @@ export function TeacherShell({ children, title, subtitle }: { children: React.Re
               <div className="text-xs text-white/50">Teacher</div>
             </div>
           </div>
+          <button type="button" onClick={() => setSignatureOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-white/60 transition-all hover:bg-white/10 hover:text-white">
+            <PenLine className="h-4 w-4" /> My signature
+          </button>
           <button type="button" onClick={() => setPasswordOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-white/60 transition-all hover:bg-white/10 hover:text-white">
             <KeyRound className="h-4 w-4" /> Change password
           </button>
@@ -86,6 +95,16 @@ export function TeacherShell({ children, title, subtitle }: { children: React.Re
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
       {passwordOpen ? <ChangePasswordModal onClose={() => setPasswordOpen(false)} /> : null}
+      {signatureOpen ? (
+        <SignatureModal
+          title="My signature"
+          description="Printed on the report sheets of the class you are class teacher of, including the copies students print at home."
+          name="your signature"
+          load={loadSignature}
+          save={saveSignature}
+          onClose={() => setSignatureOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }

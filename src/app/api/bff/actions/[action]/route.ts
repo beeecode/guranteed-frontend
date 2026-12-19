@@ -7,7 +7,7 @@ import { isDownloadOperation, isUploadOperation, prepareUpload, resolveDownload,
 
 export const dynamic = "force-dynamic"
 // Closing grades every attempt still open (Stage 11 §8); give these up to a minute.
-const LONG_ACTIONS = new Set(["admin-bundle-close", "admin-exam-update", "scores-sheet-save", "scores-cbt-preview", "results-comments-save", "results-records-save", "results-broadsheet", "results-photos", "admin-admission-numbers-save", "results-subject-order-save"])
+const LONG_ACTIONS = new Set(["admin-bundle-close", "admin-exam-update", "scores-sheet-save", "scores-cbt-preview", "results-comments-save", "results-records-save", "results-broadsheet", "results-photos", "admin-admission-numbers-save", "results-subject-order-save", "results-signatures"])
 // Exam-time traffic stays on the short limit: a hung save is retried sooner by the client.
 const FAST_ACTIONS = new Set(["student-answers-save", "student-heartbeat", "student-security-event"])
 export async function POST(request: Request, context: { params: Promise<{ action: string }> }) {

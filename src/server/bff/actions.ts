@@ -11,6 +11,14 @@ const id = (value: unknown, name: string) => {
   return encodeURIComponent(text)
 }
 
+// Migration 021: the school-wide images an administrator uploads.
+const SIGNATURE_KINDS = ["head_teacher", "school_stamp"]
+const signatureKind = (value: unknown) => {
+  const text = String(value ?? "")
+  if (!SIGNATURE_KINDS.includes(text)) throw Object.assign(new Error("kind is invalid"), { status: 400, code: "VALIDATION_ERROR" })
+  return text
+}
+
 const withQuery = (path: string, params: Record<string, unknown>, allowed: string[]) => {
   const query = new URLSearchParams()
   for (const key of allowed) {
@@ -117,6 +125,10 @@ export function resolveAction(action: string, input: { params?: Record<string, u
     "admin-teacher-update": () => ({ role: "admin", method: "PATCH", path: `/api/admin/teachers/${id(p.teacherId, "teacherId")}`, body }),
     "admin-teacher-reset-password": () => ({ role: "admin", method: "POST", path: `/api/admin/teachers/${id(p.teacherId, "teacherId")}/reset-password` }),
     "admin-teacher-assignments": () => ({ role: "admin", method: "PUT", path: `/api/admin/teachers/${id(p.teacherId, "teacherId")}/assignments`, body }),
+    "admin-teacher-signature": () => ({ role: "admin", method: "GET", path: `/api/admin/teachers/${id(p.teacherId, "teacherId")}/signature` }),
+    "admin-teacher-signature-save": () => ({ role: "admin", method: "PUT", path: `/api/admin/teachers/${id(p.teacherId, "teacherId")}/signature`, body }),
+    "admin-report-signatures": () => ({ role: "admin", method: "GET", path: "/api/admin/report-signatures" }),
+    "admin-report-signature-save": () => ({ role: "admin", method: "PUT", path: `/api/admin/report-signatures/${signatureKind(p.kind)}`, body }),
     "scores-context": () => ({ role: STAFF, method: "GET", path: "/api/scores/context" }),
     "scores-sheet": () => ({ role: STAFF, method: "GET", path: withQuery("/api/scores/sheet", p, ["term_id", "class_level_id", "subject_id"]) }),
     "scores-sheet-save": () => ({ role: STAFF, method: "PUT", path: "/api/scores/sheet", body }),
@@ -129,6 +141,9 @@ export function resolveAction(action: string, input: { params?: Record<string, u
     "results-comments-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/comments", body }),
     "results-records-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/records", body }),
     "results-subject-order-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/subject-order", body }),
+    "results-signatures": () => ({ role: STAFF, method: "GET", path: withQuery("/api/results/signatures", p, ["class_level_id"]) }),
+    "results-my-signature": () => ({ role: STAFF, method: "GET", path: "/api/results/my-signature" }),
+    "results-my-signature-save": () => ({ role: STAFF, method: "PUT", path: "/api/results/my-signature", body }),
     "results-photos": () => ({ role: STAFF, method: "GET", path: withQuery("/api/results/photos", p, ["term_id", "class_level_id"]) }),
     "admin-term-results-settings": () => ({ role: "admin", method: "PUT", path: "/api/admin/term-results/settings", body }),
     "admin-grade-scale": () => ({ role: "admin", method: "GET", path: "/api/admin/academic/grade-scale" }),

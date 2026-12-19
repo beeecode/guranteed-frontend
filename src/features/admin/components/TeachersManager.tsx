@@ -7,9 +7,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { BookOpen, Check, Copy, KeyRound, LoaderCircle, Pencil, Plus, Power, UserCog, X } from "lucide-react"
+import { BookOpen, Check, Copy, KeyRound, LoaderCircle, Pencil, PenLine, Plus, Power, UserCog, X } from "lucide-react"
 import { bffClient } from "@/lib/api/bffClient"
 import { EmptyPanel, ErrorPanel, LoadingPanel, Notice, errorInfo, type ErrorInfo } from "@/features/scores/ui"
+import { SignatureModal } from "@/features/termResults/Signatures"
+import type { SignatureInfo } from "@/features/termResults/types"
 
 interface Assignment { id?: number; class_level_id: number; subject_id: number; class_level: { id: number; code: string; name: string } | null; subject: { id: number; name: string } | null }
 interface Teacher { id: string; full_name: string; email: string; is_active: boolean; created_at: string | null; assignments: Assignment[] }
@@ -29,6 +31,7 @@ export function TeachersManager() {
   const [busy, setBusy] = useState<string | null>(null)
   const [editing, setEditing] = useState<Teacher | "new" | null>(null)
   const [assigning, setAssigning] = useState<Teacher | null>(null)
+  const [signing, setSigning] = useState<Teacher | null>(null)
   const [credentials, setCredentials] = useState<{ name: string; value: Credentials; created: boolean } | null>(null)
 
   const load = useCallback(async () => {
@@ -100,6 +103,7 @@ export function TeachersManager() {
                 <div className="flex items-center gap-1">
                   <span className={`mr-2 rounded-full px-2.5 py-1 text-xs font-medium ${teacher.is_active ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>{teacher.is_active ? "Active" : "Inactive"}</span>
                   <button type="button" onClick={() => setAssigning(teacher)} title="Classes and subjects" className="rounded-lg p-2 text-gray-400 hover:bg-green-50 hover:text-green-700"><BookOpen className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setSigning(teacher)} title="Signature" aria-label={`Signature of ${teacher.full_name}`} className="rounded-lg p-2 text-gray-400 hover:bg-purple-50 hover:text-purple-700"><PenLine className="h-4 w-4" /></button>
                   <button type="button" onClick={() => setEditing(teacher)} title="Rename" className="rounded-lg p-2 text-gray-400 hover:bg-blue-50 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
                   <button type="button" onClick={() => void resetPassword(teacher)} disabled={busy !== null} title="Reset password" className="rounded-lg p-2 text-gray-400 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50"><KeyRound className="h-4 w-4" /></button>
                   <button type="button" onClick={() => void toggleActive(teacher)} disabled={busy !== null} title={teacher.is_active ? "Deactivate" : "Activate"} className="rounded-lg p-2 text-gray-400 hover:bg-orange-50 hover:text-orange-600 disabled:opacity-50">
@@ -126,6 +130,7 @@ export function TeachersManager() {
       ) : null}
       {assigning ? <AssignmentsModal teacher={assigning} onClose={() => setAssigning(null)} onSaved={(message) => { setAssigning(null); setNotice({ tone: "success", text: message }); void load() }} /> : null}
       {credentials ? <CredentialsModal {...credentials} onClose={() => setCredentials(null)} /> : null}
+      {signing ? <TeacherSignatureModal teacher={signing} onClose={() => setSigning(null)} /> : null}
     </>
   )
 }
@@ -176,6 +181,22 @@ function TeacherModal({ teacher, onClose, onSaved }: { teacher: Teacher | null; 
         </div>
       </div>
     </div>
+  )
+}
+
+// Migration 021: the teacher's signature on the report sheets of the class they are class teacher of.
+function TeacherSignatureModal({ teacher, onClose }: { teacher: Teacher; onClose: () => void }) {
+  const load = useCallback(async () => (await bffClient.action<{ signature: SignatureInfo }>("admin-teacher-signature", { params: { teacherId: teacher.id } })).signature, [teacher.id])
+  const save = useCallback(async (image: string | null) => (await bffClient.action<{ signature: SignatureInfo }>("admin-teacher-signature-save", { params: { teacherId: teacher.id }, payload: { image } })).signature, [teacher.id])
+  return (
+    <SignatureModal
+      title={`${teacher.full_name}'s signature`}
+      description="Printed on the report sheets of the class this teacher is class teacher of. Teachers can also upload their own signature from the teacher portal (My signature)."
+      name={`${teacher.full_name}'s signature`}
+      load={load}
+      save={save}
+      onClose={onClose}
+    />
   )
 }
 

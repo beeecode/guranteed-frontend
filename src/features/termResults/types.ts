@@ -85,6 +85,15 @@ export interface Broadsheet {
   subject_order_ready?: boolean
 }
 
+/** Migration 021: images printed on a report sheet (PNG data URLs; null when not uploaded). */
+export interface SheetSignatures {
+  class_teacher: string | null
+  head_teacher: string | null
+  school_stamp: string | null
+}
+/** One uploaded signature or stamp. */
+export interface SignatureInfo { image: string | null; updated_at: string | null }
+
 export interface StudentReportListItem {
   term_id: number
   term_name: string
@@ -108,6 +117,8 @@ export interface StudentReport {
   settings: ReportSettings
   rating_traits: RatingTrait[]
   rating_scale: RatingLevel[]
+  /** Migration 021: absent from older APIs; all null until 021 is applied or uploaded. */
+  signatures?: SheetSignatures
   student: ReportStudent
 }
 
