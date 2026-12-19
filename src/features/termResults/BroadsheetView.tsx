@@ -9,14 +9,14 @@ import { bffClient } from "@/lib/api/bffClient"
 import { EmptyPanel, ErrorPanel, Notice, SheetSkeleton, errorInfo, type ErrorInfo } from "@/features/scores/ui"
 import { BroadsheetTable } from "./BroadsheetTable"
 import { CommentsEditor } from "./CommentsEditor"
-import { POPUP_BLOCKED_MESSAGE, printReportCards, printReportCardsAfter } from "./printReportCards"
+import { POPUP_BLOCKED_MESSAGE, printReportCardsAfter } from "./printReportCards"
 import { RecordsEditor } from "./RecordsEditor"
 import { ReleaseDialog } from "./ReleaseDialog"
 import { SubjectOrderDialog } from "./SubjectOrderDialog"
 import { TermDetailsPanel } from "./TermDetailsPanel"
 import { formatScore, releaseCheck, reportCardFromBroadsheet, studentsWithResults, termLabel } from "./reportCard"
 import { RESULTS_NOT_READY, RESULTS_NOT_READY_TITLE } from "./messages"
-import type { Broadsheet, ReleaseState, ReportSettings, ReportStudent } from "./types"
+import type { Broadsheet, ReleaseState, ReportSettings, ReportStudent, SheetSignatures } from "./types"
 
 const dateTime = (value: string | null) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "")
 
@@ -57,19 +57,26 @@ export function BroadsheetView({ portal, termId, classLevelId, onDirtyChange }: 
 
   const print = (students: ReportStudent[], title: string) => {
     if (dirty && !window.confirm("You have unsaved changes. Report cards print with what is saved only. Print anyway?")) return
-    if (!sheet.profiles_ready) {
-      if (!printReportCards(students.map((student) => reportCardFromBroadsheet(sheet, student)), title)) setNotice({ tone: "error", text: POPUP_BLOCKED_MESSAGE })
-      return
-    }
-    // Migration 019: passport photos are loaded for printing only (they are not in the broadsheet).
+    // Passport photos (migration 019) and signatures and the stamp (migration 021) are loaded for
+    // printing only. If either cannot be loaded the sheets still print, without them.
     void printReportCardsAfter(async () => {
-      let photos: Record<string, string> = {}
-      try {
-        photos = (await bffClient.action<{ photos: Record<string, string> }>("results-photos", { params: { term_id: termId, class_level_id: classLevelId } })).photos ?? {}
-      } catch (reason) {
-        setNotice({ tone: "error", text: `${errorInfo(reason, "The passport photos could not be loaded.", RESULTS_NOT_READY).message} The report sheets were opened without photos.` })
-      }
-      return students.map((student) => reportCardFromBroadsheet(sheet, student, photos[student.id] ?? null))
+      const problems: string[] = []
+      const [photos, signatures] = await Promise.all([
+        sheet.profiles_ready
+          ? bffClient.action<{ photos: Record<string, string> }>("results-photos", { params: { term_id: termId, class_level_id: classLevelId } })
+            .then((result) => result.photos ?? {})
+            .catch((reason: unknown) => { problems.push(errorInfo(reason, "The passport photos could not be loaded.", RESULTS_NOT_READY).message); return {} as Record<string, string> })
+          : Promise.resolve({} as Record<string, string>),
+        bffClient.action<{ signatures: SheetSignatures }>("results-signatures", { params: { class_level_id: classLevelId } })
+          .then((result) => result.signatures ?? null)
+          .catch((reason: unknown) => {
+            const info = errorInfo(reason, "The signatures could not be loaded.", "")
+            if (info.code !== "FEATURE_NOT_READY") problems.push(info.message) // before migration 021: simply none
+            return null
+          }),
+      ])
+      if (problems.length) setNotice({ tone: "error", text: `${problems.join(" ")} The report sheets were opened without them.` })
+      return students.map((student) => reportCardFromBroadsheet(sheet, student, photos[student.id] ?? null, signatures))
     }, title).then((opened) => { if (!opened) setNotice({ tone: "error", text: POPUP_BLOCKED_MESSAGE }) })
   }
   const printTitle = `${sheet.class_level.name} ${termLabel(sheet.term)} report cards`

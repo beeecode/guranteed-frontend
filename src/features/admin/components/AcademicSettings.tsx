@@ -14,6 +14,7 @@ import type { ContextSession, ContextTerm } from "@/features/scores/ScoreEntryWo
 import type { ScoreComponent } from "@/features/scores/sheetModel"
 import { EmptyPanel, ErrorPanel, LoadingPanel, Notice, errorInfo, type ErrorInfo } from "@/features/scores/ui"
 import { ClassTeachersPanel, GradeScalePanel } from "@/features/termResults/ResultSettingsPanels"
+import { ReportSignaturesPanel } from "@/features/termResults/Signatures"
 
 interface TermsPayload { sessions: ContextSession[]; current_term: (ContextTerm & { session_name: string | null }) | null }
 interface DraftColumn { key: string; id?: number; code: string; name: string; max: string; is_exam: boolean }
@@ -36,6 +37,7 @@ export function AcademicSettings() {
       <ColumnsPanel />
       <GradeScalePanel />
       <ClassTeachersPanel />
+      <ReportSignaturesPanel />
     </div>
   )
 }

@@ -8,7 +8,7 @@
  * Unit-tested in reportCard.test.ts.
  */
 
-import type { Broadsheet, ClassLevelRef, GradeBand, PersonRef, RatingLevel, RatingTrait, ReportComponent, ReportSettings, ReportStudent, ReportTerm, StudentReport, SubjectStat } from "./types.ts"
+import type { Broadsheet, ClassLevelRef, GradeBand, PersonRef, RatingLevel, RatingTrait, ReportComponent, ReportSettings, ReportStudent, ReportTerm, SheetSignatures, StudentReport, SubjectStat } from "./types.ts"
 
 export interface ReportCard {
   term: ReportTerm
@@ -26,6 +26,8 @@ export interface ReportCard {
   student: ReportStudent
   /** Passport photo (JPEG data URL) or null for an empty photo box. */
   photo: string | null
+  /** Migration 021: signatures and the school stamp (null or missing images print empty lines). */
+  signatures: SheetSignatures | null
 }
 
 export const SCHOOL_NAME = "Guaranteed Future Model School"
@@ -72,7 +74,7 @@ export function formatTermDate(value: string | null | undefined) {
 
 export const termLabel = (term: ReportTerm) => `${term.name}${term.session_name ? `, ${term.session_name}` : ""}`
 
-export function reportCardFromBroadsheet(sheet: Broadsheet, student: ReportStudent, photo: string | null = null): ReportCard {
+export function reportCardFromBroadsheet(sheet: Broadsheet, student: ReportStudent, photo: string | null = null, signatures: SheetSignatures | null = null): ReportCard {
   return {
     term: sheet.term,
     class_level: sheet.class_level,
@@ -87,6 +89,7 @@ export function reportCardFromBroadsheet(sheet: Broadsheet, student: ReportStude
     rating_scale: sheet.rating_scale ?? [],
     student,
     photo,
+    signatures,
   }
 }
 
@@ -105,6 +108,7 @@ export function reportCardFromStudentReport(report: StudentReport): ReportCard {
     rating_scale: report.rating_scale ?? [],
     student: report.student,
     photo: report.student.photo ?? null,
+    signatures: report.signatures ?? null,
   }
 }
 
@@ -280,6 +284,11 @@ function cardHtml(card: ReportCard, logoUrl: string) {
   const possible = student.subject_count * card.max_total
   const percent = averagePercent(student.average, card.max_total)
   const photo = safeImage(card.photo)
+  const signed = (image: string | null | undefined, className: string) => {
+    const safe = safeImage(image)
+    return safe ? `<img class="${className}" src="${escapeHtml(safe)}" alt="">` : ""
+  }
+  const stamp = signed(card.signatures?.school_stamp, "stamp-image")
   const value = (text: unknown, empty = "") => (text === null || text === undefined || text === "" ? empty : escapeHtml(text))
 
   const heads = [
@@ -342,10 +351,10 @@ ${anyIncomplete ? '<p class="note">* Not every score was recorded for this subje
   <div class="row"><span class="label">Class Teacher&apos;s Comment:</span><span class="fill comment">${value(student.class_teacher_comment)}</span></div>
   <div class="row"><span class="label">Head Teacher&apos;s Comment:</span><span class="fill comment">${value(student.principal_comment)}</span></div>
   <div class="signatures">
-    <div class="signature"><span class="label">Class Teacher&apos;s Signature:</span><span class="line">${card.class_teacher ? `<span class="who">${escapeHtml(card.class_teacher.full_name)}</span>` : ""}</span></div>
-    <div class="signature"><span class="label">Head Teacher&apos;s Signature:</span><span class="line"></span></div>
+    <div class="signature"><span class="label">Class Teacher&apos;s Signature:</span><span class="line">${signed(card.signatures?.class_teacher, "sign-image")}${card.class_teacher ? `<span class="who">${escapeHtml(card.class_teacher.full_name)}</span>` : ""}</span></div>
+    <div class="signature"><span class="label">Head Teacher&apos;s Signature:</span><span class="line">${signed(card.signatures?.head_teacher, "sign-image")}</span></div>
   </div>
-  <div class="row"><span class="label">Next Term Begins:</span><span class="fill">${nextTerm ? escapeHtml(nextTerm) : ""}</span><span class="label">School Stamp:</span><span class="fill stamp"></span></div>
+  <div class="row"><span class="label">Next Term Begins:</span><span class="fill">${nextTerm ? escapeHtml(nextTerm) : ""}</span><span class="label">School Stamp:</span><span class="fill stamp${stamp ? " has-image" : ""}">${stamp}</span></div>
 </div>
 <div class="bar bottom"></div>
 </section>`
@@ -410,9 +419,12 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .summary .fill { flex: 1; border-bottom: 1px dotted #0f172a; min-height: 14px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 11px; padding: 0 4px; }
   .summary .fill.stamp { flex: 0 0 40mm; min-height: 22px; }
   /* Client 2026-12-19: both signatures side by side on a line of their own. */
-  .summary .signatures { display: flex; gap: 10mm; margin: 8px 0 12px; }
+  .summary .signatures { display: flex; gap: 10mm; margin: 12px 0 12px; }
   .summary .signature { flex: 1; display: flex; align-items: flex-end; gap: 6px; }
-  .summary .signature .line { position: relative; flex: 1; min-height: 26px; border-bottom: 1px dotted #0f172a; }
+  .summary .signature .line { position: relative; flex: 1; min-height: 30px; border-bottom: 1px dotted #0f172a; }
+  .summary .signature .sign-image { position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%); max-width: 100%; max-height: 12mm; object-fit: contain; }
+  .summary .fill.stamp.has-image { position: relative; min-height: 20mm; border-bottom: 0; }
+  .summary .fill.stamp .stamp-image { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
   .summary .signature .who { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 8.5px; color: #334155; white-space: nowrap; }
 </style></head><body>
 ${cards.map((card) => cardHtml(card, logoUrl)).join("\n")}
