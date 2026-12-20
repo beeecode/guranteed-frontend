@@ -221,7 +221,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
           {ratingGroups.map((entry) => (
             <div key={entry.group} className="overflow-hidden rounded-3xl bg-white shadow-sm">
               <table className="w-full text-sm">
-                <thead><tr className="bg-[#006341] text-xs font-semibold text-white"><th className="px-5 py-2 text-left">{entry.title}</th><th className="px-5 py-2 text-right">RATING</th></tr></thead>
+                <thead><tr className="bg-[#0B2A6F] text-xs font-semibold text-white"><th className="px-5 py-2 text-left">{entry.title}</th><th className="px-5 py-2 text-right">RATING</th></tr></thead>
                 <tbody>
                   {entry.traits.map((trait) => (
                     <tr key={trait.key} className="border-b border-gray-50 last:border-b-0">

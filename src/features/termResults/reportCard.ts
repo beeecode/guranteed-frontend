@@ -416,7 +416,7 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .key .title { text-decoration: none; background: #0b2a6f; color: #fff; padding: 2px 4px; margin: -4px -5px 4px; text-align: center; }
   .ratings { width: 100%; }
   .ratings th, .ratings td { border: 1px solid #b9c7bf; font-size: 8.5px; padding: 1.5px 3px; }
-  .ratings th { background: #006341; color: #fff; text-align: center; }
+  .ratings th { background: #0b2a6f; color: #fff; text-align: center; }
   .ratings .trait { text-align: left; }
   .ratings .rating { width: 16mm; text-align: center; font-weight: 700; }
   .rating-key { margin: 4px 0 0; text-align: center; font-size: 8.5px; }
