@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Attendance (days present) and 1–5 psychomotor / affective ratings for one class and
+ * Attendance (days present) and 1–5 behaviour / practical skills ratings for one class and
  * term (API migration 018). Written by the class teacher or an administrator; locked once the
  * results are released. Unsaved entries are kept in this browser (localStorage) until saved or
  * discarded, like the comments.
@@ -40,7 +40,7 @@ export function RecordsEditor({ portal, sheet, onSaved, onReleasedConflict, onDi
 }) {
   const traits = useMemo(() => sheet.rating_traits ?? [], [sheet.rating_traits])
   const scale = sheet.rating_scale ?? []
-  const groups = useMemo(() => ([["psychomotor", "Psychomotor Skills"], ["affective", "Affective Domain"]] as const)
+  const groups = useMemo(() => ([["behaviour", "Behaviour & Attitude"], ["skills", "Practical Skills"]] as const)
     .map(([group, label]) => ({ group, label, traits: traits.filter((trait) => trait.group === group) }))
     .filter((entry) => entry.traits.length > 0), [traits])
   const ordered = useMemo(() => groups.flatMap((entry) => entry.traits), [groups])
@@ -141,7 +141,7 @@ export function RecordsEditor({ portal, sheet, onSaved, onReleasedConflict, onDi
   if (!ready) {
     return (
       <Notice tone="info">
-        Attendance and psychomotor / affective ratings are not switched on yet: the database update (migration 018) has not been applied.
+        Attendance and behaviour / practical skills ratings are not switched on yet: the database update (migration 018) has not been applied.
         {portal === "admin" ? " Apply it in Supabase, then reload this page." : " Ask the administrator to apply it."} Report cards still print, with these sections left blank.
       </Notice>
     )
