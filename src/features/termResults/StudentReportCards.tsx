@@ -143,10 +143,10 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
   const traits = report.rating_traits ?? []
   const scale = report.rating_scale ?? []
   const ratings = student.ratings ?? {}
-  const label = (value: number | undefined) => (value ? `${value}${scale.find((level) => level.value === value) ? ` · ${scale.find((level) => level.value === value)!.label}` : ""}` : "—")
+  const label = (value: number | undefined) => value ?? "—"
   const absent = daysAbsent(settings.school_days, student.days_present ?? null)
   const nextTerm = formatTermDate(settings.next_term_begins)
-  const ratingGroups = ([["psychomotor", "Psychomotor skills"], ["affective", "Affective domain"]] as const)
+  const ratingGroups = ([["behaviour", "Behaviour & Attitude"], ["skills", "Practical Skills"]] as const)
     .map(([group, title]) => ({ group, title, traits: traits.filter((trait) => trait.group === group) }))
     .filter((entry) => entry.traits.length > 0)
 
@@ -220,8 +220,8 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
         <section className="grid gap-4 md:grid-cols-2">
           {ratingGroups.map((entry) => (
             <div key={entry.group} className="overflow-hidden rounded-3xl bg-white shadow-sm">
-              <h3 className="bg-[#0B2A6F] px-5 py-2.5 text-sm font-semibold text-white">{entry.title}</h3>
               <table className="w-full text-sm">
+                <thead><tr className="bg-[#006341] text-xs font-semibold text-white"><th className="px-5 py-2 text-left">{entry.title}</th><th className="px-5 py-2 text-right">RATING</th></tr></thead>
                 <tbody>
                   {entry.traits.map((trait) => (
                     <tr key={trait.key} className="border-b border-gray-50 last:border-b-0">
@@ -235,6 +235,7 @@ function ReportView({ termId, onBack }: { termId: number; onBack: () => void }) 
           ))}
         </section>
       ) : null}
+      {ratingGroups.length ? <p className="text-center text-sm text-gray-600"><strong>Ratings:</strong> {scale.map((level) => `${level.value} ${level.label}`).join("  •  ")}</p> : null}
       <section className="grid gap-4 md:grid-cols-2">
         {([["Class teacher's comment", student.class_teacher_comment, report.class_teacher?.full_name], ["Head teacher's comment", student.principal_comment, null]] as const).map(([label, text, by]) => (
           <div key={label} className="rounded-3xl bg-white p-5 shadow-sm">

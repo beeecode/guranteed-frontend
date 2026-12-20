@@ -162,7 +162,7 @@ export function releaseWarnings(check: ReleaseCheck) {
   if (check.missingPrincipalComments) list.push(`${plural(check.missingPrincipalComments, "report card has", "report cards have")} no head teacher's comment`)
   if (check.schoolDaysNotSet) list.push("the number of school days opened is not set for this term")
   if (check.missingAttendance) list.push(`${plural(check.missingAttendance, "report card has", "report cards have")} no days present`)
-  if (check.incompleteRatings) list.push(`${plural(check.incompleteRatings, "report card has", "report cards have")} psychomotor or affective ratings missing`)
+  if (check.incompleteRatings) list.push(`${plural(check.incompleteRatings, "report card has", "report cards have")} behaviour or practical skills ratings missing`)
   if (check.nextTermNotSet) list.push("the next term date is not set")
   if (check.missingAdmissionNumbers) list.push(`${plural(check.missingAdmissionNumbers, "student has", "students have")} no admission number (Students → student details)`)
   return list
@@ -268,8 +268,8 @@ export function caTotal(scores: Record<string, number>, components: ReportCompon
 }
 
 function ratingsTable(title: string, traits: RatingTrait[], ratings: Record<string, number>) {
-  const head = `<tr><th class="trait">${escapeHtml(title)}</th>${[1, 2, 3, 4, 5].map((value) => `<th class="tick">${value}</th>`).join("")}</tr>`
-  const rows = traits.map((trait) => `<tr><td class="trait">${escapeHtml(trait.label)}</td>${[1, 2, 3, 4, 5].map((value) => `<td class="tick">${ratings[trait.key] === value ? "&#10003;" : ""}</td>`).join("")}</tr>`).join("")
+  const head = `<tr><th class="trait">${escapeHtml(title)}</th><th class="rating">RATING</th></tr>`
+  const rows = traits.map((trait) => `<tr><td class="trait">${escapeHtml(trait.label)}</td><td class="rating">${ratings[trait.key] ?? ""}</td></tr>`).join("")
   return `<table class="ratings"><thead>${head}</thead><tbody>${rows}</tbody></table>`
 }
 
@@ -283,8 +283,8 @@ function cardHtml(card: ReportCard, logoUrl: string) {
   const anyIncomplete = card.subjects.some((subject) => student.subjects[subject.id] && !student.subjects[subject.id]!.complete)
   const absent = daysAbsent(settings.school_days, student.days_present)
   const nextTerm = formatTermDate(settings.next_term_begins)
-  const psychomotor = card.rating_traits.filter((trait) => trait.group === "psychomotor")
-  const affective = card.rating_traits.filter((trait) => trait.group === "affective")
+  const behaviour = card.rating_traits.filter((trait) => trait.group === "behaviour")
+  const skills = card.rating_traits.filter((trait) => trait.group === "skills")
   const possible = student.subject_count * card.max_total
   const percent = averagePercent(student.average, card.max_total)
   const photo = safeImage(card.photo)
@@ -319,7 +319,7 @@ function cardHtml(card: ReportCard, logoUrl: string) {
     : `<tr><td colspan="${columns.length + (showCaTotal ? 5 : 4)}" class="empty">No scores recorded this term.</td></tr>`
 
   const field = (label: string, content: string, wide = false) => `<div class="field${wide ? " wide" : ""}"><span class="label">${label}</span><span class="value">${content}</span></div>`
-  const keyLines = card.rating_scale.length ? card.rating_scale : []
+  const ratingKey = card.rating_scale.map((level) => `${level.value} ${level.label}`).join("  •  ")
 
   return `<section class="card">
 <div class="bar"></div>
@@ -348,10 +348,10 @@ function cardHtml(card: ReportCard, logoUrl: string) {
 ${anyIncomplete ? '<p class="note">* Not every score was recorded for this subject; the total is of the scores recorded.</p>' : ""}
 <div class="lower">
   <div class="analysis"><div class="title">RESULT ANALYSES</div>${gradeKeyLines(card.grade_scale).map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>
-  ${psychomotor.length ? ratingsTable("PSYCHOMOTOR SKILLS", psychomotor, student.ratings ?? {}) : ""}
-  ${affective.length ? ratingsTable("AFFECTIVE DOMAIN", affective, student.ratings ?? {}) : ""}
-  ${keyLines.length ? `<div class="key"><div class="title">KEY TO RATINGS</div>${keyLines.map((level) => `<div>${escapeHtml(level.value)}. ${escapeHtml(level.label)}</div>`).join("")}</div>` : ""}
+  ${behaviour.length ? ratingsTable("BEHAVIOUR & ATTITUDE", behaviour, student.ratings ?? {}) : ""}
+  ${skills.length ? ratingsTable("PRACTICAL SKILLS", skills, student.ratings ?? {}) : ""}
 </div>
+${ratingKey ? `<p class="rating-key"><strong>Ratings:</strong> ${escapeHtml(ratingKey)}</p>` : ""}
 <div class="summary">
   <div class="row"><span class="label">Overall Percentage:</span><span class="fill">${escapeHtml(percent)}</span><span class="label">Overall Grade:</span><span class="fill">${value(student.grade, DASH)}${student.remark ? ` (${escapeHtml(student.remark)})` : ""}</span></div>
   <div class="row"><span class="label">Class Teacher&apos;s Comment:</span><span class="fill comment">${value(student.class_teacher_comment)}</span></div>
@@ -409,16 +409,17 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .scores td.remark, .scores th.remark { width: 14%; }
   .scores td.empty { color: #64748b; padding: 10px; }
   .note { margin: 2px 0 0; font-size: 8.5px; color: #475569; }
-  .lower { display: grid; grid-template-columns: 1fr 1.35fr 1.55fr 1.15fr; gap: 6px; margin-top: 7px; align-items: start; }
+  .lower { display: grid; grid-template-columns: 1fr 1.55fr 1.55fr; gap: 6px; margin-top: 7px; align-items: start; }
   .lower .title { font-weight: 700; text-decoration: underline; margin-bottom: 3px; font-size: 9.5px; color: #0b2a6f; }
   .analysis div, .key div { font-size: 8.8px; line-height: 1.45; }
   .key { border: 1.5px solid #0b2a6f; padding: 4px 5px; }
   .key .title { text-decoration: none; background: #0b2a6f; color: #fff; padding: 2px 4px; margin: -4px -5px 4px; text-align: center; }
   .ratings { width: 100%; }
-  .ratings th, .ratings td { border: 1px solid #0b2a6f; font-size: 8.5px; padding: 1.5px 3px; }
-  .ratings th { background: #e8eefb; color: #0b2a6f; }
+  .ratings th, .ratings td { border: 1px solid #b9c7bf; font-size: 8.5px; padding: 1.5px 3px; }
+  .ratings th { background: #006341; color: #fff; text-align: center; }
   .ratings .trait { text-align: left; }
-  .ratings .tick { width: 13px; text-align: center; font-weight: 700; color: #0b2a6f; }
+  .ratings .rating { width: 16mm; text-align: center; font-weight: 700; }
+  .rating-key { margin: 4px 0 0; text-align: center; font-size: 8.5px; }
   .summary { margin-top: 8px; background: #fdf6c3; border: 1px solid #e3d77a; padding: 5px 8px 6px; }
   .summary .row { display: flex; align-items: flex-end; gap: 6px; margin: 4px 0; }
   .summary .label { font-weight: 700; white-space: nowrap; font-size: 10.5px; }

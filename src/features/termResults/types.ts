@@ -58,7 +58,7 @@ export interface SubjectStat { id: number; name: string; count: number; average:
 export interface ReleaseState { released: boolean; released_at: string | null }
 /** Migration 018: per-term report card details. */
 export interface ReportSettings { school_days: number | null; next_term_begins: string | null }
-export interface RatingTrait { key: string; label: string; group: "psychomotor" | "affective" }
+export interface RatingTrait { key: string; label: string; group: "behaviour" | "skills" }
 export interface RatingLevel { value: number; label: string }
 export interface PersonRef { id: string; full_name: string }
 

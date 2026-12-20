@@ -9,9 +9,9 @@ const student = (overrides: Partial<ReportStudent>): ReportStudent => ({
 })
 
 const TRAITS: RatingTrait[] = [
-  { key: "punctuality", label: "Punctuality", group: "affective" },
-  { key: "neatness", label: "Neatness", group: "affective" },
-  { key: "creativity", label: "Creativity", group: "psychomotor" },
+  { key: "punctuality", label: "Punctuality", group: "behaviour" },
+  { key: "neatness", label: "Neatness", group: "behaviour" },
+  { key: "creativity", label: "Creativity", group: "skills" },
 ]
 
 const sheet = (): Broadsheet => ({
@@ -93,7 +93,7 @@ test("release check adds attendance, ratings and term details once migration 018
   assert.deepEqual(releaseWarnings(check).slice(4), [
     "the number of school days opened is not set for this term",
     "1 report card has no days present",
-    "1 report card has psychomotor or affective ratings missing",
+    "1 report card has behaviour or practical skills ratings missing",
     "the next term date is not set",
   ])
   data.settings = { school_days: 64, next_term_begins: "2027-01-11" }
@@ -165,9 +165,9 @@ test("report sheet HTML: the paper Report Sheet layout, escaped, class size, sub
   assert.ok(html.includes("TOTAL MARKS OBTAINABLE:</span><span class=\"value\">100"))
   assert.ok(html.includes("80%"), "average as a percentage")
   assert.ok(!html.includes("65%"), "no class average")
-  assert.ok(html.includes("<td class=\"trait\">Punctuality</td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\">&#10003;</td>"))
-  assert.ok(html.indexOf("PSYCHOMOTOR SKILLS") < html.indexOf("AFFECTIVE DOMAIN"))
-  assert.ok(html.includes("KEY TO RATINGS") && html.includes("5. Excellent"))
+  assert.ok(html.includes("<th class=\"trait\">BEHAVIOUR &amp; ATTITUDE</th><th class=\"rating\">RATING</th>"))
+  assert.ok(html.includes("<td class=\"trait\">Punctuality</td><td class=\"rating\">5</td>"))
+  assert.ok(html.includes("PRACTICAL SKILLS") && html.includes("Ratings:</strong> 5 Excellent  •  4 Very Good"))
   assert.ok(html.includes("Mrs Bello") && html.includes("Head Teacher&apos;s Comment"))
   assert.ok(html.includes("Monday, 11 January 2027"))
   assert.ok(html.includes("A1 = (Excellent) 75 – 100") && html.includes("F9 = (Fail) 0 – 74"))
