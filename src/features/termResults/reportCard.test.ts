@@ -137,7 +137,7 @@ test("records: only changed days and ratings are sent; cleared values become nul
   assert.deepEqual(invalidDays(draft, null), ["s2", "s3"])
 })
 
-test("report sheet HTML: the paper Report Sheet layout, escaped, no positions, CA total, ticks", () => {
+test("report sheet HTML: the paper Report Sheet layout, escaped, class size, subject positions, CA total and ticks", () => {
   const data = sheet()
   data.settings = { school_days: 64, next_term_begins: "2027-01-11" }
   data.students[0]!.days_present = 60
@@ -154,16 +154,16 @@ test("report sheet HTML: the paper Report Sheet layout, escaped, no positions, C
   assert.ok(!html.includes("English"))
   assert.ok(html.includes("<strong>80</strong>*"))
   assert.ok(html.includes("REPORT SHEET") && html.includes("SIMILOLUWA, ADO-EKITI, EKITI STATE") && html.includes("TEL: 08060715577, 09081212232"))
-  // Client 2026-12-17: the school name stays on one line; no number in class on the sheet.
+  // Client 2026-12-17: the school name stays on one line; class size and subject positions are printed.
   assert.ok(html.includes("<h1>GUARANTEED FUTURE MODEL SCHOOL</h1>") && /h1 \{[^}]*white-space: nowrap/.test(html))
-  assert.ok(!html.includes("NUMBER IN CLASS"))
+  assert.ok(html.includes("NUMBER IN CLASS:") && html.includes("<span class=\"value\">2</span>"))
+  assert.ok(html.includes("<th>Position</th>") && html.includes("<td>1st</td>"), "subject position")
   assert.ok(html.includes("GFMS/2026/&lt;1&gt;"), "admission number, escaped")
   assert.ok(html.includes('<img src="data:image/jpeg;base64,/9j/AAAA"'), "passport photo")
   assert.ok(html.includes(">FIRST<") && html.includes(">2026/2027<"))
   assert.ok(html.includes("SCHOOL DAYS OPENED:</span><span class=\"value\">64") && html.includes("DAYS PRESENT:</span><span class=\"value\">60") && html.includes("DAYS ABSENT:</span><span class=\"value\">4"))
   assert.ok(html.includes("TOTAL MARKS OBTAINABLE:</span><span class=\"value\">100"))
   assert.ok(html.includes("80%"), "average as a percentage")
-  assert.ok(!/position|1st/i.test(html.replace(/position:/g, "")), "no positions anywhere")
   assert.ok(!html.includes("65%"), "no class average")
   assert.ok(html.includes("<td class=\"trait\">Punctuality</td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\"></td><td class=\"tick\">&#10003;</td>"))
   assert.ok(html.indexOf("PSYCHOMOTOR SKILLS") < html.indexOf("AFFECTIVE DOMAIN"))
