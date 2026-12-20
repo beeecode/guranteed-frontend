@@ -336,7 +336,7 @@ function cardHtml(card: ReportCard, logoUrl: string) {
 <h2>REPORT SHEET</h2>
 <div class="details">
   <div class="line">${field("NAME OF STUDENT:", `<strong>${escapeHtml(student.full_name.toUpperCase())}</strong>`, true)}${field("CLASS:", value(card.class_level.name.toUpperCase()))}</div>
-  <div class="line">${field("ADMISSION NO.:", value(student.admission_no))}${field("NUMBER IN CLASS:", value(card.class_size || null))}${field("TERM:", value(card.term.name.replace(/\s*term$/i, "").toUpperCase()))}${field("SESSION:", value(card.term.session_name))}</div>
+  <div class="line">${field("ADMISSION NO.:", value(student.admission_no))}${field("TERM:", value(card.term.name.replace(/\s*term$/i, "").toUpperCase()))}${field("SESSION:", value(card.term.session_name))}</div>
   <div class="line">${field("TOTAL MARKS OBTAINABLE:", value(possible || null))}${field("TOTAL MARKS OBTAINED:", escapeHtml(formatScore(student.total)))}${field("AVERAGE:", escapeHtml(percent))}</div>
   <div class="line">${field("SCHOOL DAYS OPENED:", value(settings.school_days))}${field("DAYS PRESENT:", value(student.days_present))}${field("DAYS ABSENT:", value(absent))}</div>
 </div>

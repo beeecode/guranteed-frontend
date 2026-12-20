@@ -154,9 +154,9 @@ test("report sheet HTML: the paper Report Sheet layout, escaped, class size, sub
   assert.ok(!html.includes("English"))
   assert.ok(html.includes("<strong>80</strong>*"))
   assert.ok(html.includes("REPORT SHEET") && html.includes("SIMILOLUWA, ADO-EKITI, EKITI STATE") && html.includes("TEL: 08060715577, 09081212232"))
-  // Client 2026-12-17: the school name stays on one line; class size and subject positions are printed.
+  // Client 2026-12-17: the school name stays on one line and subject positions are printed.
   assert.ok(html.includes("<h1>GUARANTEED FUTURE MODEL SCHOOL</h1>") && /h1 \{[^}]*white-space: nowrap/.test(html))
-  assert.ok(html.includes("NUMBER IN CLASS:") && html.includes("<span class=\"value\">2</span>"))
+  assert.ok(!html.includes("NUMBER IN CLASS:"), "number in class is omitted")
   assert.ok(html.includes("<th>Position</th>") && html.includes("<td>1st</td>"), "subject position")
   assert.ok(html.includes("GFMS/2026/&lt;1&gt;"), "admission number, escaped")
   assert.ok(html.includes('<img src="data:image/jpeg;base64,/9j/AAAA"'), "passport photo")
