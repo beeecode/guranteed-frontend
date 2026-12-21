@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { averagePercent, buildReportCardsHtml, caTotal, gradeKeyLines, changedComments, changedRecords, daysAbsent, formatScore, formatTermDate, initialComments, initialRecords, invalidDays, ordinal, releaseCheck, releaseWarnings, reportCardFromBroadsheet, reportCardFromStudentReport, tooLongComments } from "./reportCard.ts"
+import { averagePercent, buildReportCardsHtml, caTotal, gradeKeyLines, changedComments, changedRecords, daysAbsent, formatScore, formatTermDate, initialComments, initialRecords, invalidDays, ordinal, releaseCheck, releaseWarnings, reportCardFromBroadsheet, reportCardFromStudentReport, MIN_SUBJECT_ROWS, ROOMY_SUBJECTS, tooLongComments } from "./reportCard.ts"
 import type { Broadsheet, RatingTrait, ReportStudent } from "./types.ts"
 
 const student = (overrides: Partial<ReportStudent>): ReportStudent => ({
@@ -174,7 +174,7 @@ test("report sheet HTML: the paper Report Sheet layout, escaped, class size, sub
   assert.ok(!/termly|computer-generated|guaranteedsuccess/i.test(html), "no extra text or website name")
   assert.ok(html.includes("@page { size: A4; margin: 0; }"), "no browser header or footer")
   const both = buildReportCardsHtml([card, reportCardFromBroadsheet(data, data.students[1]!)], "logo.png")
-  assert.equal(both.split('<section class="card">').length - 1, 2)
+  assert.equal(both.split('<section class="card roomy">').length - 1, 2, "few subjects: larger print")
   assert.ok(both.includes("<span>PASSPORT</span>"), "empty photo box when there is no photo")
 })
 
@@ -202,6 +202,31 @@ test("a report from an API without migrations 018 and 019 still prints, with bla
   assert.ok(html.includes("DAYS ABSENT:</span><span class=\"value\"></span>"))
   assert.ok(html.includes("ADMISSION NO.:</span><span class=\"value\"></span>"))
   assert.ok(!html.includes("PSYCHOMOTOR SKILLS"))
+})
+
+test("report sheet fills the A4 page: spare space stretches the sections; long lists print compact", () => {
+  const data = sheet()
+  const html = buildReportCardsHtml([reportCardFromBroadsheet(data, data.students[1]!)], "logo.png")
+  // Client 2026-12-21: no empty band above the bottom bar.
+  assert.ok(/\.card > \.scores \{ flex: 6 1 auto; \}/.test(html) && /\.card > \.summary \{ flex: 3 1 auto;/.test(html))
+  assert.ok(html.includes(".bar.bottom { margin: 0 -9mm; }"), "the bottom bar no longer takes the spare space")
+  assert.ok(html.includes('<section class="card roomy">'))
+  const many = Array.from({ length: ROOMY_SUBJECTS + 1 }, (_, index) => ({ id: 100 + index, name: `Subject ${index}`, count: 1, average: 50, highest: 50, lowest: 50 }))
+  const student = { ...data.students[1]!, subjects: Object.fromEntries(many.map((subject) => [subject.id, { scores: { 1: 10, 2: 10, 3: 30 }, total: 50, complete: true, grade: "C4", remark: "Credit", position: 1 }])) }
+  const long = buildReportCardsHtml([reportCardFromBroadsheet({ ...data, subjects: many }, student)], "logo.png")
+  assert.ok(long.includes('<section class="card">'), "more subjects: compact print, still one page")
+})
+
+test("the student's own copy has no positions, so no Position column", () => {
+  const data = sheet()
+  const own = data.students[1]!
+  const report = { ...data, class_size: 2, released_at: null, student: { ...own, position: null, subjects: Object.fromEntries(Object.entries(own.subjects).map(([key, result]) => [key, { ...result, position: null }])) } } as unknown as Parameters<typeof reportCardFromStudentReport>[0]
+  const html = buildReportCardsHtml([reportCardFromStudentReport(report)], "logo.png")
+  assert.ok(!html.includes("<th>Position</th>") && !html.includes("<td>—</td>\n      </tr>"))
+  const empty = buildReportCardsHtml([reportCardFromBroadsheet(data, { ...own, subjects: {} })], "logo.png")
+  assert.ok(empty.includes('colspan="8" class="empty"'), "spans subject, 3 scores, A+B, total, grade and remark")
+  assert.equal(empty.split('<tr class="blank">').length - 1, MIN_SUBJECT_ROWS - 1, "ruled down to the minimum number of rows")
+  assert.equal(html.split('<tr class="blank">').length - 1, MIN_SUBJECT_ROWS - 2, "two subjects")
 })
 
 test("release check warns about missing admission numbers once migration 019 is applied", () => {

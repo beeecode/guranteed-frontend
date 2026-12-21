@@ -4,7 +4,9 @@
  * from the server — totals, grades and averages are shown as given, never recalculated (the
  * average is only re-expressed as a percentage, and a subject's CA scores are added up for
  * the "A+B" column). The printed sheet follows the school's paper Report Sheet (client
- * decision 2026-12-16): deep blue, no positions, admission number and passport photo.
+ * decision 2026-12-16): deep blue, admission number and passport photo. Subject positions
+ * print when the sheet has them (staff copies); the student's own copy has none, so the
+ * column is left out there. The sheet fills the A4 page (client 2026-12-21).
  * Unit-tested in reportCard.test.ts.
  */
 
@@ -251,6 +253,10 @@ const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (
 /** Only our own JPEG/PNG data URLs or http(s) URLs are put in an <img src>. */
 const safeImage = (value: string | null | undefined) => (value && /^(data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+|https?:\/\/[^\s"'<>]+)$/.test(value) ? value : null)
 const LETTERS = "abcdefghijklmnopqrstuvwxyz"
+/** Sheets with this many subjects or fewer print in larger type (see the .roomy styles). */
+export const ROOMY_SUBJECTS = 18
+/** Short subject lists are ruled down to this many rows, so the rows stretched to fill the page stay a normal height. */
+export const MIN_SUBJECT_ROWS = 6
 
 /** "A = (Excellent) 70 – 100" for each band, highest first. */
 export function gradeKeyLines(scale: GradeBand[]) {
@@ -280,6 +286,8 @@ function cardHtml(card: ReportCard, logoUrl: string) {
   const showCaTotal = caColumns.length >= 2
   const letter = (index: number) => LETTERS[index] ?? ""
   const caLetters = caColumns.map((column) => letter(columns.indexOf(column)).toUpperCase()).join("+")
+  // The API leaves positions out of the student's own report: no column of dashes then.
+  const showPosition = card.subjects.some((subject) => typeof student.subjects[subject.id]?.position === "number")
   const anyIncomplete = card.subjects.some((subject) => student.subjects[subject.id] && !student.subjects[subject.id]!.complete)
   const absent = daysAbsent(settings.school_days, student.days_present)
   const nextTerm = formatTermDate(settings.next_term_begins)
@@ -301,8 +309,9 @@ function cardHtml(card: ReportCard, logoUrl: string) {
     `<th><span class="letter">(${letter(columns.length + (showCaTotal ? 1 : 0))})</span>Total Score<span class="max">${escapeHtml(card.max_total)}</span></th>`,
     `<th>Grade</th>`,
     `<th class="remark">Teacher&apos;s Remark</th>`,
-    `<th>Position</th>`,
+    ...(showPosition ? [`<th>Position</th>`] : []),
   ].join("")
+  const columnCount = 1 + columns.length + (showCaTotal ? 1 : 0) + 3 + (showPosition ? 1 : 0)
   const rows = card.subjects.length
     ? card.subjects.map((subject) => {
       const result = student.subjects[subject.id]!
@@ -313,15 +322,16 @@ function cardHtml(card: ReportCard, logoUrl: string) {
         <td><strong>${escapeHtml(formatScore(result.total))}</strong>${result.complete ? "" : "*"}</td>
         <td><strong>${value(result.grade, DASH)}</strong></td>
         <td class="remark">${value(result.remark, DASH)}</td>
-        <td>${escapeHtml(ordinal(result.position))}</td>
+        ${showPosition ? `<td>${escapeHtml(ordinal(result.position))}</td>` : ""}
       </tr>`
     }).join("")
-    : `<tr><td colspan="${columns.length + (showCaTotal ? 5 : 4)}" class="empty">No scores recorded this term.</td></tr>`
+    : `<tr><td colspan="${columnCount}" class="empty">No scores recorded this term.</td></tr>`
+  const blankRows = `<tr class="blank">${"<td>&nbsp;</td>".repeat(columnCount)}</tr>`.repeat(Math.max(0, MIN_SUBJECT_ROWS - Math.max(1, card.subjects.length)))
 
   const field = (label: string, content: string, wide = false) => `<div class="field${wide ? " wide" : ""}"><span class="label">${label}</span><span class="value">${content}</span></div>`
   const ratingKey = card.rating_scale.map((level) => `${level.value} ${level.label}`).join("  •  ")
 
-  return `<section class="card">
+  return `<section class="card${card.subjects.length <= ROOMY_SUBJECTS ? " roomy" : ""}">
 <div class="bar"></div>
 <header>
   <img class="logo" src="${escapeHtml(logoUrl)}" alt="">
@@ -343,7 +353,7 @@ function cardHtml(card: ReportCard, logoUrl: string) {
 <h3>COGNITIVE ABILITY</h3>
 <table class="scores">
   <thead><tr><th class="subject">SUBJECTS</th>${heads}</tr></thead>
-  <tbody>${rows}</tbody>
+  <tbody>${rows}${blankRows}</tbody>
 </table>
 ${anyIncomplete ? '<p class="note">* Not every score was recorded for this subject; the total is of the scores recorded.</p>' : ""}
 <div class="lower">
@@ -379,7 +389,13 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .card:last-child { page-break-after: auto; break-after: auto; }
   @media print { body { background: #fff; } .card { margin: 0; } }
   .bar { height: 5mm; background: #0b2a6f; margin: 0 -9mm 3mm; }
-  .bar.bottom { margin: auto -9mm 0; }
+  .bar.bottom { margin: 0 -9mm; }
+  /* Client 2026-12-21: the sheet fills the A4 page. Space left over by a short subject list
+     is shared out: most to the subject rows, the rest to the ratings and the comments box.
+     A long list simply leaves no space to share, so the sheet stays one page as before. */
+  .card > .scores { flex: 6 1 auto; }
+  .card > .lower { flex: 2 1 auto; }
+  .card > .summary { flex: 3 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; gap: 4px; }
   header { display: flex; align-items: center; gap: 10px; }
   header .logo { width: 27mm; height: 27mm; object-fit: contain; }
   .heading { flex: 1; text-align: center; }
@@ -409,7 +425,8 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .scores td.remark, .scores th.remark { width: 14%; }
   .scores td.empty { color: #64748b; padding: 10px; }
   .note { margin: 2px 0 0; font-size: 8.5px; color: #475569; }
-  .lower { display: grid; grid-template-columns: 1fr 1.55fr 1.55fr; gap: 6px; margin-top: 7px; align-items: start; }
+  .lower { display: grid; grid-template-columns: 1fr 1.55fr 1.55fr; gap: 6px; margin-top: 7px; align-items: stretch; }
+  .lower .ratings { height: 100%; }
   .lower .title { font-weight: 700; text-decoration: underline; margin-bottom: 3px; font-size: 9.5px; color: #0b2a6f; }
   .analysis div, .key div { font-size: 8.8px; line-height: 1.45; }
   .key { border: 1.5px solid #0b2a6f; padding: 4px 5px; }
@@ -420,13 +437,13 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .ratings .trait { text-align: left; }
   .ratings .rating { width: 16mm; text-align: center; font-weight: 700; }
   .rating-key { margin: 4px 0 0; text-align: center; font-size: 8.5px; }
-  .summary { margin-top: 8px; background: #fdf6c3; border: 1px solid #e3d77a; padding: 5px 8px 6px; }
-  .summary .row { display: flex; align-items: flex-end; gap: 6px; margin: 4px 0; }
+  .summary { margin-top: 8px; background: #fdf6c3; border: 1px solid #e3d77a; padding: 9px 8px 10px; }
+  .summary .row { display: flex; align-items: flex-end; gap: 6px; margin: 0; }
   .summary .label { font-weight: 700; white-space: nowrap; font-size: 10.5px; }
   .summary .fill { flex: 1; border-bottom: 1px dotted #0f172a; min-height: 14px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 11px; padding: 0 4px; }
   .summary .fill.stamp { flex: 0 0 40mm; min-height: 22px; }
   /* Client 2026-12-19: both signatures side by side on a line of their own. */
-  .summary .signatures { display: flex; gap: 10mm; margin: 8px 0 10px; }
+  .summary .signatures { display: flex; gap: 10mm; margin: 4px 0 6px; }
   .summary .signature { flex: 1; display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
   .summary .signature .line { position: relative; flex: 1; height: 10mm; min-width: 0; border-bottom: 1px dotted #0f172a; }
   /* Drawn signatures are normalised to 3:1. Reserve the same shape in print so they cannot
@@ -434,6 +451,17 @@ export function buildReportCardsHtml(cards: ReportCard[], logoUrl: string, title
   .summary .signature .sign-image { position: absolute; inset: 0 2mm 1px; width: calc(100% - 4mm); height: calc(100% - 1px); object-fit: contain; object-position: center bottom; }
   .summary .fill.stamp.has-image { position: relative; min-height: 20mm; border-bottom: 0; }
   .summary .fill.stamp .stamp-image { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+  /* Up to ROOMY_SUBJECTS subjects there is room for larger print (checked on one A4 page with
+     18 subjects; the compact sizes above fit 22). */
+  .roomy .scores th { font-size: 9px; }
+  .roomy .scores th.subject, .roomy .scores td { font-size: 12px; }
+  .roomy .analysis div { font-size: 10px; line-height: 1.5; }
+  .roomy .lower .title { font-size: 10.5px; }
+  .roomy .ratings th, .roomy .ratings td { font-size: 10px; padding: 1.5px 4px; }
+  .roomy .rating-key { font-size: 9.5px; }
+  .roomy .summary .label { font-size: 11.5px; }
+  .roomy .summary .fill { font-size: 12.5px; }
+  .roomy .summary .signature .who { font-size: 9.5px; }
   .summary .signature .who { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 8.5px; color: #334155; white-space: nowrap; }
 </style></head><body>
 ${cards.map((card) => cardHtml(card, logoUrl)).join("\n")}
